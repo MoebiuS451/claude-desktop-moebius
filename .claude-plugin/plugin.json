@@ -1,0 +1,114 @@
+{
+  "name": "desktop-moebius",
+  "version": "0.0.1",
+  "description": "Desktop Moebius: a one-sided band laid out as an infinity sign behind the Claude desktop app, its half-twist travelling round the loop as the camera sways and the band leans toward it; MoebiuS on one lobe, a cat on the other, an iridescent film gliding along, Cassini ovals flowing behind. The context gauge is light running once round the loop, the cold cache frosts it, the pointer is a second light and a click sends a pulse round the infinity. Every setting can also be changed live with /desktop-moebius. Released 2026-12-05.",
+  "author": {
+    "name": "Olivier BERTHIER Msc"
+  },
+  "homepage": "https://github.com/MoebiuS451/claude-desktop-moebius",
+  "repository": "https://github.com/MoebiuS451/claude-desktop-moebius",
+  "license": "MIT",
+  "userConfig": {
+    "mode": {
+      "type": "string",
+      "title": "Light or dark",
+      "description": "auto follows the app's light or dark mode. dark or light forces one, with a glass tinted to its palette.",
+      "options": ["auto", "dark", "light"],
+      "default": "auto"
+    },
+    "night": {
+      "type": "string",
+      "title": "Dark palette",
+      "description": "Colors of the conversation and the band in dark mode. nacre: blue-black, pearl text, the band's cyan as the action color. copper: graphite, a copper action color. prism: deep indigo, a lilac from the film.",
+      "options": ["nacre", "copper", "prism"],
+      "default": "nacre"
+    },
+    "day": {
+      "type": "string",
+      "title": "Light palette",
+      "description": "Colors in light mode. porcelain: warm white, petrol-blue ink. linen: grey-beige cloth, terracotta. opaline: cool milk glass, violet ink.",
+      "options": ["porcelain", "linen", "opaline"],
+      "default": "porcelain"
+    },
+    "veil": {
+      "type": "string",
+      "title": "Glass",
+      "description": "How much the glass over the scene hides it: transparent (0.30), clear (0.45), normal (0.62), frosted (0.78).",
+      "options": ["transparent", "clear", "normal", "frosted"],
+      "default": "clear"
+    },
+    "deform": {
+      "type": "string",
+      "title": "Deformation",
+      "description": "How the band changes with the view. lobe: the lobe on the camera's side swells. swell: the band widens in a travelling wave and lifts at the crossing. fold: the lobes fold away. none: a rigid band.",
+      "options": ["lobe", "swell", "fold", "none"],
+      "default": "lobe"
+    },
+    "camera": {
+      "type": "string",
+      "title": "Camera",
+      "description": "pendulum: a slow sway that keeps the infinity in view. drift: a wandering view that comes closer and moves away.",
+      "options": ["pendulum", "drift"],
+      "default": "pendulum"
+    },
+    "background": {
+      "type": "string",
+      "title": "Background",
+      "description": "cassini: Cassini ovals, the infinity's own family of curves, flowing outward. mist: slow coloured mist. dust: drifting dust at three depths. plain: a gradient.",
+      "options": ["cassini", "mist", "dust", "plain"],
+      "default": "cassini"
+    },
+    "texture": {
+      "type": "string",
+      "title": "Texture",
+      "description": "film: an iridescent film gliding along the band. bands: soft coloured bands. engraving: fine lines along the band.",
+      "options": ["film", "bands", "engraving"],
+      "default": "film"
+    },
+    "speed": {
+      "type": "string",
+      "title": "Speed",
+      "description": "How fast the twist travels and the camera sways: slow, normal, fast, or still (held).",
+      "options": ["slow", "normal", "fast", "still"],
+      "default": "normal"
+    },
+    "quality": {
+      "type": "string",
+      "title": "Quality",
+      "description": "high: the band casts soft shadows on the ground and where it crosses itself. low: no shadows, for a slower GPU.",
+      "options": ["high", "low"],
+      "default": "high"
+    },
+    "presence": {
+      "type": "string",
+      "title": "Presence",
+      "description": "How much of the band shows over its ground, in percent.",
+      "options": ["100", "70", "50", "30"],
+      "default": "100"
+    },
+    "gauge": {
+      "type": "boolean",
+      "title": "Context gauge",
+      "description": "Light runs round the band as the context fills: one loop is the thread's relaunch threshold (Opus ~250K, Sonnet ~200K tokens); past it a warmer second run breathes.",
+      "default": true
+    },
+    "pointer": {
+      "type": "boolean",
+      "title": "Pointer light",
+      "description": "The pointer is a second light on the band.",
+      "default": true
+    },
+    "thinking": {
+      "type": "boolean",
+      "title": "Claude at work",
+      "description": "While Claude works the twist travels faster and the film flows; each tool call sends a pulse round the band.",
+      "default": true
+    },
+    "lettering": {
+      "type": "boolean",
+      "title": "Lettering",
+      "description": "MoebiuS on the left lobe and a cat on the right one, turned so they never read mirrored.",
+      "default": true
+    }
+  }
+}
