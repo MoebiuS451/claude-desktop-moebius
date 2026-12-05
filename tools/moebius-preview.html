@@ -20,16 +20,17 @@
 //  &pulse=age (seconds, click pulse)  &dec=0 (no decals)  &shadow=0  &lab=text  &bench=60
 const Q = new URLSearchParams(location.search)
 const num = (k, d) => (Q.has(k) ? parseFloat(Q.get(k)) : d)
-const W = num('w', 1280), H = num('h', 720)
+const OW = num('w', 1280), OH = num('h', 720), RES = num('res', 1)
+const W = Math.round(OW * RES), H = Math.round(OH * RES)
 const cv = document.getElementById('c')
-cv.width = W; cv.height = H
+cv.width = W; cv.height = H; cv.style.width = OW + 'px'; cv.style.height = OH + 'px'
 if (Q.has('lab')) { const l = document.getElementById('lab'); l.textContent = Q.get('lab'); if (Q.get('light') === '1') { l.style.color = '#1a1d26'; l.style.textShadow = 'none' } }
 const gl = cv.getContext('webgl2', { preserveDrawingBuffer: true, antialias: false })
 gl.getExtension('EXT_color_buffer_float')
 
 const P = {
   shape: Q.get('shape') || 'b', tw: num('tw', 0.72), wid: num('wid', 0.13), lift: num('lift', 0.24),
-  def: num('def', 0), cam: num('cam', 1), bg: num('bg', 2), tex: num('tex', 2),
+  def: num('def', 1), engine: Q.get('engine') || 'quads', layers: num('layers', 2), think: num('think', 0), cam: num('cam', 1), bg: num('bg', 2), tex: num('tex', 2),
   fill: num('fill', -1), cold: num('cold', 0), light: num('light', 0),
   px: num('px', -1), py: num('py', -1), pulse: num('pulse', -1), dec: num('dec', 1), shadow: num('shadow', 1),
 }
@@ -101,7 +102,7 @@ function geometry(tau, cam) {
   const proj = v => { const q = sub(v, cam.pos), d = dot(q, cam.F); return [W / 2 + (dot(q, cam.R) / d) * cam.f * H / 2, H / 2 + (dot(q, cam.U) / d) * cam.f * H / 2, d] }
   const data = new Float32Array((N + 1) * 6 * 4)
   const put = (i, row, v) => data.set(v, (row * (N + 1) + i) * 4)
-  const corners = []
+  const corners = [], samples = []
   for (let i = 0; i <= N; i++) {
     const t = i === N ? T0 + TAU : inv(S, (i / N) * S[M])
     const a = spine(t, cam, tau), b = spine(t + 1e-3, cam, tau), b0 = spine(t - 1e-3, cam, tau)
@@ -119,7 +120,7 @@ function geometry(tau, cam) {
     const qm = inf(pm), qp = inf(pp)
     put(i, 0, [qm[0], qm[1], qm[2], e]); put(i, 1, [qp[0], qp[1], qp[2], hw])
     put(i, 2, [n[0], n[1], n[2], i === N ? 1 : uOfT(t)]); put(i, 3, [C[0], C[1], C[2], a.w])
-    corners.push([qm, qp, mid])
+    corners.push([qm, qp, mid]); samples.push({ pm, pp, n, C, u: i === N ? 1 : uOfT(t), hw })
   }
   for (let i = 0; i < N; i++) {
     const q = [corners[i][0], corners[i][1], corners[i + 1][0], corners[i + 1][1]]
@@ -131,7 +132,7 @@ function geometry(tau, cam) {
   // decals: the top of each lobe (undeformed shape), as u
   const top = (a0, a1) => { let best = a0, by = -1e9; for (let k = 0; k <= 400; k++) { const t = a0 + ((a1 - a0) * k) / 400, s = Math.sin(t), c = Math.cos(t); const y = P.shape === 'g' ? s * c : (s * c) / (1 + s * s); if (y > by) { by = y; best = t } } return uOfT(best) }
   const uText = top(Math.PI / 2, (3 * Math.PI) / 2), uCat = top((3 * Math.PI) / 2, (5 * Math.PI) / 2)
-  return { data, total, uText, uCat }
+  return { data, total, uText, uCat, samples }
 }
 
 // ---------- decals (in the mod: vector shapes in the scene SVG) ----------
@@ -156,7 +157,7 @@ uniform vec2 size; uniform float time;
 uniform sampler2D geo, textT, catT;
 uniform vec3 camPos, camR, camU, camF;
 uniform vec2 parallax;
-uniform float bgMode, texMode, fill, cold, light, pulse, dec, shadowOn;
+uniform float bgMode, texMode, fill, cold, light, pulse, dec, shadowOn, layers, think, noRibbon;
 uniform vec2 ptr;
 uniform vec4 decal; // uText, halfText, uCat, halfCat (in u)
 out vec4 outColor;
@@ -267,7 +268,7 @@ vec3 shade(Hit h, vec2 fc, out float occl){
   float fs = dot(N, V) >= 0.0 ? 1.0 : -1.0; N *= fs;
   float u2 = fs > 0.0 ? u : u + 1.0, s2 = fs > 0.0 ? h.s : -h.s;
   vec3 alb = ALB();
-  float flow = time * 0.035;
+  float flow = time * 0.035 * (1.0 + 3.0 * think);
   if (texMode < 1.5) {                           // bands
     float b = 0.5 + 0.5 * sin(2.0 * PI * (u2 * 9.0 - time * 0.06) + s2 * 0.8);
     alb = mix(alb, mix(WARM(), ACC(), 0.5 + 0.5 * sin(PI * u2)), smoothstep(0.25, 0.85, b) * 0.55);
@@ -290,7 +291,7 @@ vec3 shade(Hit h, vec2 fc, out float occl){
   vec3 col = alb * dif * (light > 0.5 ? vec3(1.0, 0.985, 0.96) : vec3(1.0, 0.96, 0.9));
   col += env * 0.18 + spec * (light > 0.5 ? 0.35 : 0.9) + fres * (light > 0.5 ? ACC() * 0.35 : ACC() * 0.7);
   col *= 1.0 - 0.18 * smoothstep(0.75, 1.0, abs(h.s)); // rounded edges
-  col += (light > 0.5 ? ACC() * 0.25 : mix(ACC(), vec3(1.0), 0.6) * 0.35) * smoothstep(0.9, 1.0, abs(h.s)); // the band's edge
+  col += (light > 0.5 ? ACC() * 0.25 : mix(ACC(), vec3(1.0), 0.6) * 0.35) * smoothstep(0.9, 1.0, abs(h.s)) * (1.0 + 2.0 * think); // the band's edge
   // decals and what moves under them
   occl = 1.0;
   if (dec > 0.5) {
@@ -358,10 +359,12 @@ vec3 shade(Hit h, vec2 fc, out float occl){
 void main(){
   vec2 fc = gl_FragCoord.xy;
   vec3 c = background(fc);
-  Hit h1, h2; trace(fc, h1, h2);
+  Hit h1, h2;
+  if (noRibbon > 0.5) { outColor = vec4(c, 1.0); return; }
+  trace(fc, h1, h2);
   if (cold > 0.0) { float l = dot(c, vec3(0.3, 0.55, 0.15)); c = mix(c, l * vec3(0.85, 0.93, 1.05), cold * 0.6); }
   float o;
-  if (h2.al > 0.0) { vec3 s = shade(h2, fc, o); c = mix(c, s * o, h2.al); }
+  if (h2.al > 0.0 && layers > 1.5) { vec3 s = shade(h2, fc, o); c = mix(c, s * o, h2.al); }
   if (h1.al > 0.0) { vec3 s = shade(h1, fc, o); c = mix(c, s * o, h1.al); }
   c += (hsh(fc + fract(time) * 100.0) - 0.5) / 255.0;
   outColor = vec4(c, 1.0);
@@ -384,8 +387,9 @@ gl.uniform1i(U('geo'), 0); gl.uniform1i(U('textT'), 1); gl.uniform1i(U('catT'), 
 gl.uniform2f(U('size'), W, H)
 gl.uniform1f(U('bgMode'), P.bg); gl.uniform1f(U('texMode'), P.tex); gl.uniform1f(U('fill'), P.fill)
 gl.uniform1f(U('cold'), P.cold); gl.uniform1f(U('light'), P.light); gl.uniform1f(U('pulse'), P.pulse)
-gl.uniform1f(U('dec'), P.dec); gl.uniform1f(U('shadowOn'), P.shadow)
-gl.uniform2f(U('ptr'), P.px, P.px >= 0 ? H - P.py : -1)
+gl.uniform1f(U('dec'), P.dec); gl.uniform1f(U('shadowOn'), P.shadow); gl.uniform1f(U('layers'), P.layers); gl.uniform1f(U('think'), P.think)
+gl.uniform1f(U('noRibbon'), P.engine === 'svg' ? 1 : 0)
+gl.uniform2f(U('ptr'), P.px * RES, P.px >= 0 ? H - P.py * RES : -1)
 
 function frame(tau) {
   const cam = camera(tau)
@@ -399,12 +403,45 @@ function frame(tau) {
   gl.uniform2f(U('parallax'), -Math.sin(cam.psi) * 0.08, -cam.th * 0.08)
   gl.viewport(0, 0, W, H); gl.drawArrays(gl.TRIANGLES, 0, 3)
 }
+// ---------- engine "svg": the static fallback (scene SVG of the mod), flat-shaded quads in depth order ----------
+function svgScene(tau) {
+  const cam = camera(tau), g = geometry(tau, cam), S = g.samples
+  const Lk = norm(add(add(mul(cam.F, -0.55), mul(cam.U, 0.75)), mul(cam.R, -0.45)))
+  const light = P.light > 0.5, alb = light ? [0.985, 0.975, 0.955] : [0.9, 0.87, 0.82], acc = light ? [0.12, 0.3, 0.55] : [0.36, 0.78, 0.86]
+  const hex = v => '#' + v.map(x => Math.round(Math.min(1, Math.max(0, x)) * 255).toString(16).padStart(2, '0')).join('')
+  const pt = p => `${p[0].toFixed(1)},${(H - p[1]).toFixed(1)}`
+  const quads = []
+  for (let i = 0; i < N; i++) {
+    const a = S[i], b = S[i + 1], C = mul(add(a.C, b.C), 0.5), V = norm(sub(cam.pos, C))
+    let n = norm(add(a.n, b.n)); if (dot(n, V) < 0) n = mul(n, -1)
+    const nv = dot(n, V), dif = Math.max(dot(n, Lk), 0) * 0.8 + 0.22, fres = Math.pow(1 - Math.abs(nv), 3), u = (a.u + b.u) / 2
+    const col = alb.map((v, k) => v * dif * (0.78 + 0.3 * (0.5 + 0.5 * Math.cos(TAU * (nv * 0.7 + u * 0.5 + k * 0.33)))) + fres * acc[k] * 0.6 + 0.03)
+    quads.push({ d: (a.pm[2] + a.pp[2] + b.pm[2] + b.pp[2]) / 4, s: `<polygon points="${pt(a.pm)} ${pt(a.pp)} ${pt(b.pp)} ${pt(b.pm)}" fill="${hex(col)}" stroke="${hex(col)}" stroke-width="0.8" stroke-linejoin="round"/>` })
+  }
+  quads.sort((p, q) => q.d - p.d)
+  const ink = light ? '#141a26' : '#fffdf6'
+  const mid = s => [(s.pm[0] + s.pp[0]) / 2, H - (s.pm[1] + s.pp[1]) / 2]
+  const near = (uc, r) => S.filter(s => Math.abs(((s.u - uc + 1.5) % 1) - 0.5) < r)
+  let run = near(g.uText, 0.13).map(mid); if (run[run.length - 1][0] < run[0][0]) run.reverse()
+  const bw = 2 * S[Math.round(g.uText * N)].hw
+  const text = `<path id="tp" d="M${run.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L')}" fill="none"/>` +
+    `<text font-family="Bahnschrift" font-weight="300" font-size="${(bw * 0.62).toFixed(1)}" fill="${ink}" dominant-baseline="middle" text-anchor="middle"><textPath href="#tp" startOffset="50%">MoebiuS</textPath></text>`
+  const k = Math.round(g.uCat * N), c0 = mid(S[k - 1]), c1 = mid(S[k + 1]), cc = mid(S[k])
+  let ang = (Math.atan2(c1[1] - c0[1], c1[0] - c0[0]) * 180) / Math.PI; if (Math.abs(ang) > 90) ang += 180
+  const ks = (2 * S[k].hw * 0.62) / 650
+  const cat = `<g transform="translate(${cc[0].toFixed(1)} ${cc[1].toFixed(1)}) rotate(${ang.toFixed(1)}) scale(${ks.toFixed(4)}) translate(-500 -395)" fill="none" stroke="${ink}" stroke-width="46">` +
+    ['M238 470L300 115L372 242', 'M762 470L700 115L628 242', 'M296 405H465M535 405H704', 'M417 497H583L500 678Z', 'M122 522H376M174 598H407M247 670H435', 'M624 522H878M593 598H826M565 670H753'].map(d => `<path d="${d}"/>`).join('') + '</g>'
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${quads.map(q => q.s).join('')}${text}${cat}</svg>`
+}
 if (Q.has('bench')) {
   const n = num('bench', 60), ms = []
   for (let k = 0; k < n; k++) { const t0 = performance.now(); frame(k * 0.1); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); ms.push(performance.now() - t0) }
   ms.sort((a, b) => a - b); const r = document.getElementById('r'); r.style.display = 'block'
   r.textContent = `median ${ms[n >> 1].toFixed(2)} ms  p90 ${ms[Math.floor(n * 0.9)].toFixed(2)} ms  ${W}x${H}\n${gl.getParameter(gl.RENDERER)}`
-} else if (Q.has('t')) frame(num('t', 0))
+} else if (Q.has('t')) {
+  frame(num('t', 0))
+  if (P.engine === 'svg') { const s = svgScene(num('t', 0)), d = document.createElement('div'); d.style.cssText = 'position:fixed;left:0;top:0'; d.innerHTML = s; document.body.appendChild(d); document.getElementById('lab').textContent += `  (${s.length} car.)` }
+}
 else { const t0 = performance.now(); const loop = () => { frame((performance.now() - t0) / 1000); requestAnimationFrame(loop) }; loop() }
 </script>
 </body>
