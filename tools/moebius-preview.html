@@ -138,11 +138,11 @@ function geometry(tau, cam) {
 
 // ---------- decals: the shader's monoline lettering (hooks/moebius-shader.ts SEG, ARC, CAT) ----------
 const GLYPH = {
-  seg: [[0, 0, 0, 1], [0, 1, 0.43, 0.4], [0.43, 0.4, 0.86, 1], [0.86, 1, 0.86, 0], [1.76, 0.31, 2.38, 0.31], [2.52, 0, 2.52, 1], [3.28, 0, 3.28, 0.62], [3.28, 0.84, 3.28, 0.86], [3.46, 0.62, 3.46, 0.31], [4.08, 0.62, 4.08, 0]],
-  arc: [[1.31, 0.31, 0.31, 0, 6.2832], [2.07, 0.31, 0.31, -0.1, 5.433], [2.83, 0.31, 0.31, 0, 6.2832], [3.77, 0.31, 0.31, -3.1416, 3.1416], [4.52, 0.75, 0.25, 0.35, 4.362], [4.52, 0.25, 0.25, -2.8, 4.371]],
+  seg: [[0.02, 0, 0.13, 1], [0.13, 1, 0.44, 0.04], [0.44, 0.04, 0.75, 1], [0.75, 1, 0.86, 0], [1.68, 0.31, 2.3, 0.31], [2.44, 0, 2.44, 1], [3.24, 0, 3.24, 0.62], [3.24, 0.84, 3.24, 0.845], [3.42, 0.62, 3.42, 0.31], [4.04, 0.62, 4.04, 0]],
+  arc: [[1.31, 0.31, 0.31, 0, 6.2832], [1.99, 0.31, 0.31, 0, 5.65], [2.75, 0.31, 0.31, 0, 6.2832], [3.73, 0.31, 0.31, 3.1416, 3.1416], [4.47, 0.745, 0.24, 0.4, 4.3], [4.47, 0.255, 0.255, -2.75, 4.32]],
   cat: [[0.212, 0.385, 0.308, 0.931], [0.308, 0.931, 0.418, 0.734], [1.018, 0.385, 0.923, 0.931], [0.923, 0.931, 0.812, 0.734], [0.302, 0.485, 0.562, 0.485], [0.669, 0.485, 0.929, 0.485], [0.488, 0.343, 0.743, 0.343], [0.743, 0.343, 0.615, 0.065], [0.615, 0.065, 0.488, 0.343], [0.034, 0.305, 0.425, 0.305], [0.114, 0.188, 0.472, 0.188], [0.226, 0.077, 0.515, 0.077], [0.806, 0.305, 1.197, 0.305], [0.758, 0.188, 1.117, 0.188], [0.715, 0.077, 1.005, 0.077]],
 }
-const GW = { text: 4.8, cat: 1.23 }, GC = { text: 2.4, cat: 0.615 }, GS = { text: 0.12, cat: 0.08 }, Y0 = -0.15, Y1 = 1.15
+const GW = { text: 4.8, cat: 1.23 }, GC = { text: 2.4, cat: 0.615 }, GS = { text: 0.148, cat: 0.08 }, Y0 = -0.15, Y1 = 1.15
 // each stroke as a polyline, in glyph units
 function strokes(which) {
   const out = (which === 'text' ? GLYPH.seg : GLYPH.cat).map(q => [[q[0], q[1]], [q[2], q[3]]])
@@ -209,7 +209,7 @@ function letteringCanvas(prims, w) {
   }
   g.putImageData(img, 0, 0); return c
 }
-const FONT = Q.get('font') || 'mono'
+const FONT = Q.get('font') || 'bold'
 const textC = LETTERING[FONT] ? letteringCanvas(LETTERING[FONT], 1024) : glyphCanvas('text', 1024), catC = glyphCanvas('cat', 512)
 if (Q.has('spec')) { const sc = document.createElement('div'); sc.style.cssText = 'position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#0a0e17;z-index:5'; textC.style.cssText = 'width:92vw;filter:none'; sc.appendChild(textC); document.body.appendChild(sc) }
 

@@ -58,18 +58,20 @@ const PAL = table([
   [0.973, 0.973, 0.988], [0.353, 0.247, 0.69], [0.753, 0.376, 0.494], [0.933, 0.941, 0.961], [0.863, 0.875, 0.914],
 ])
 
-// MoebiuS in a monoline of strokes and arcs, cap height 1, 4.8 long (x from 0)
+// MoebiuS in a bold geometric lettering: round bowls, a pointed M, an even weight
+// (cap height 1, 4.8 long from x 0; every stroke 0.074 from its centre line)
 const SEG = table([
-  [0, 0, 0, 1], [0, 1, 0.43, 0.4], [0.43, 0.4, 0.86, 1], [0.86, 1, 0.86, 0], // M
-  [1.76, 0.31, 2.38, 0.31],                                                // e, its bar
-  [2.52, 0, 2.52, 1],                                                      // b, its stem
-  [3.28, 0, 3.28, 0.62], [3.28, 0.84, 3.28, 0.86],                         // i
-  [3.46, 0.62, 3.46, 0.31], [4.08, 0.62, 4.08, 0],                         // u, its stems
+  [0.02, 0, 0.13, 1], [0.13, 1, 0.44, 0.04], [0.44, 0.04, 0.75, 1], [0.75, 1, 0.86, 0], // M
+  [1.68, 0.31, 2.3, 0.31],                                                    // e, its bar
+  [2.44, 0, 2.44, 1],                                                         // b, its stem
+  [3.24, 0, 3.24, 0.62], [3.24, 0.84, 3.24, 0.84],                            // i and its dot
+  [3.42, 0.62, 3.42, 0.31], [4.04, 0.62, 4.04, 0],                            // u, its stems
 ])
 // arcs: centre x, y, radius, kind (0 whole, 1 e, 2 lower half, 3 S top, 4 S foot)
-const ARC = table([[1.31, 0.31, 0.31, 0], [2.07, 0.31, 0.31, 1], [2.83, 0.31, 0.31, 0], [3.77, 0.31, 0.31, 2], [4.52, 0.75, 0.25, 3], [4.52, 0.25, 0.25, 4]])
+const ARC = table([[1.31, 0.31, 0.31, 0], [1.99, 0.31, 0.31, 1], [2.75, 0.31, 0.31, 0], [3.73, 0.31, 0.31, 2], [4.47, 0.745, 0.24, 3], [4.47, 0.255, 0.255, 4]])
 // each kind: the start angle and the span, counterclockwise
-const ARC_SPAN = table([[0, 6.2832], [-0.1, 5.433], [-3.1416, 3.1416], [0.35, 4.362], [-2.8, 4.371]])
+const ARC_SPAN = table([[0, 6.2832], [0, 5.65], [3.1416, 3.1416], [0.4, 4.3], [-2.75, 4.32]])
+const TEXT_W = 0.074
 // The cat (usage-cadence's logo), 15 strokes, height 1 and 1.23 wide
 const CAT = table([
   [0.212, 0.385, 0.308, 0.931], [0.308, 0.931, 0.418, 0.734], [1.018, 0.385, 0.923, 0.931], [0.923, 0.931, 0.812, 0.734],
@@ -461,14 +463,15 @@ function paint(s: Spot): V4 {
   const dc0 = u - U_CAT - floor(u - U_CAT + 0.5)
   const pt = vec2((dt0 * LENGTH * oT.x) / CAP + 2.4, (sv * oT.y * WID) / CAP + 0.5)
   const pc = vec2((dc0 * LENGTH * oC.x) / CAP + 0.615, (sv * oC.y * WID) / CAP + 0.5)
-  const aa = max(fwidth(pt.x), fwidth(pt.y)) * 0.8 + 0.004
+  const aaT = min(max(fwidth(pt.x), fwidth(pt.y)), 0.2) * 0.8 + 0.004
+  const aaC = min(max(fwidth(pc.x), fwidth(pc.y)), 0.2) * 0.8 + 0.004
   const inT = step(abs(pt.x - 2.4), 2.45) * step(abs(pt.y - 0.5), 0.64)
   const inC = step(abs(pc.x - 0.75), 0.84) * step(abs(pc.y - 0.65), 0.94)
   const dT = TEXT_ATLAS.sample(vec2((pt.x + 0.1) / 5, (pt.y + 0.15) / 1.3)).r / 4
   const ca = vec4(CAT_ATLAS.sample(vec2((pc.x + 0.1) / 1.7, (pc.y + 0.3) / 1.9)))
   const dC = min(ca.r, ca.b) / 4
-  const glyphT = smoothstep(0.06 + aa, 0.06 - aa, dT) * inT
-  const glyphC = smoothstep(0.04 + aa, 0.04 - aa, dC) * inC
+  const glyphT = smoothstep(TEXT_W + aaT, TEXT_W - aaT, dT) * inT
+  const glyphC = smoothstep(0.04 + aaC, 0.04 - aaC, dC) * inC
   const boxT = smoothstep(2.9, 2.5, abs(pt.x - 2.4)) * smoothstep(1.0, 0.7, abs(pt.y - 0.5))
   const boxC = smoothstep(1.0, 0.75, abs(pc.x - 0.615)) * smoothstep(1.0, 0.7, abs(pc.y - 0.5))
   const decals = pick(v.flags, 32)

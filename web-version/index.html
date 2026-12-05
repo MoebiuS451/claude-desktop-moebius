@@ -220,11 +220,11 @@ function geometry(tau, cam) {
 
 // ---------- decals: the shader's monoline lettering (hooks/moebius-shader.ts SEG, ARC, CAT) ----------
 const GLYPH = {
-  seg: [[0, 0, 0, 1], [0, 1, 0.43, 0.4], [0.43, 0.4, 0.86, 1], [0.86, 1, 0.86, 0], [1.76, 0.31, 2.38, 0.31], [2.52, 0, 2.52, 1], [3.28, 0, 3.28, 0.62], [3.28, 0.84, 3.28, 0.86], [3.46, 0.62, 3.46, 0.31], [4.08, 0.62, 4.08, 0]],
-  arc: [[1.31, 0.31, 0.31, 0, 6.2832], [2.07, 0.31, 0.31, -0.1, 5.433], [2.83, 0.31, 0.31, 0, 6.2832], [3.77, 0.31, 0.31, -3.1416, 3.1416], [4.52, 0.75, 0.25, 0.35, 4.362], [4.52, 0.25, 0.25, -2.8, 4.371]],
+  seg: [[0.02, 0, 0.13, 1], [0.13, 1, 0.44, 0.04], [0.44, 0.04, 0.75, 1], [0.75, 1, 0.86, 0], [1.68, 0.31, 2.3, 0.31], [2.44, 0, 2.44, 1], [3.24, 0, 3.24, 0.62], [3.24, 0.84, 3.24, 0.845], [3.42, 0.62, 3.42, 0.31], [4.04, 0.62, 4.04, 0]],
+  arc: [[1.31, 0.31, 0.31, 0, 6.2832], [1.99, 0.31, 0.31, 0, 5.65], [2.75, 0.31, 0.31, 0, 6.2832], [3.73, 0.31, 0.31, 3.1416, 3.1416], [4.47, 0.745, 0.24, 0.4, 4.3], [4.47, 0.255, 0.255, -2.75, 4.32]],
   cat: [[0.212, 0.385, 0.308, 0.931], [0.308, 0.931, 0.418, 0.734], [1.018, 0.385, 0.923, 0.931], [0.923, 0.931, 0.812, 0.734], [0.302, 0.485, 0.562, 0.485], [0.669, 0.485, 0.929, 0.485], [0.488, 0.343, 0.743, 0.343], [0.743, 0.343, 0.615, 0.065], [0.615, 0.065, 0.488, 0.343], [0.034, 0.305, 0.425, 0.305], [0.114, 0.188, 0.472, 0.188], [0.226, 0.077, 0.515, 0.077], [0.806, 0.305, 1.197, 0.305], [0.758, 0.188, 1.117, 0.188], [0.715, 0.077, 1.005, 0.077]],
 }
-const GW = { text: 4.8, cat: 1.23 }, GC = { text: 2.4, cat: 0.615 }, GS = { text: 0.12, cat: 0.08 }, Y0 = -0.15, Y1 = 1.15
+const GW = { text: 4.8, cat: 1.23 }, GC = { text: 2.4, cat: 0.615 }, GS = { text: 0.148, cat: 0.08 }, Y0 = -0.15, Y1 = 1.15
 // each stroke as a polyline, in glyph units
 function strokes(which) {
   const out = (which === 'text' ? GLYPH.seg : GLYPH.cat).map(q => [[q[0], q[1]], [q[2], q[3]]])
@@ -238,7 +238,62 @@ function glyphCanvas(which, w) {
   for (const pl of strokes(which)) { g.beginPath(); pl.forEach(([x, y], i) => (i ? g.lineTo(x * k, (Y1 - y) * k) : g.moveTo(x * k, (Y1 - y) * k))); g.stroke() }
   return c
 }
-const textC = glyphCanvas('text', 1024), catC = glyphCanvas('cat', 512)
+// Letterings for MoebiuS, as primitives with their own weights (cap height 1, 4.8 long):
+// seg [x0, y0, x1, y1, half-width], arc [cx, cy, rx, ry, start, span, thin, thick]
+// (thick at the sides, thin at top and bottom: a vertical stress), disk [cx, cy, r]
+const LETTERING = {
+  // Didone: high contrast, hairline serifs
+  didone: [
+    ['seg', 0.08, 0, 0.08, 1, 0.022], ['seg', 0.08, 1, 0.475, 0, 0.068], ['seg', 0.475, 0, 0.87, 1, 0.022], ['seg', 0.87, 1, 0.87, 0, 0.072],
+    ['seg', -0.03, 0, 0.19, 0, 0.011], ['seg', 0.75, 0, 0.99, 0, 0.011], ['seg', -0.03, 1, 0.08, 1, 0.011], ['seg', 0.87, 1, 0.98, 1, 0.011],
+    ['arc', 1.33, 0.3, 0.27, 0.3, 0, 6.2832, 0.016, 0.072],
+    ['arc', 1.98, 0.3, 0.26, 0.3, 0, 5.75, 0.016, 0.07], ['seg', 1.72, 0.32, 2.24, 0.32, 0.012],
+    ['seg', 2.42, 0, 2.42, 1, 0.07], ['seg', 2.3, 1, 2.42, 1, 0.011], ['arc', 2.7, 0.3, 0.27, 0.3, 0, 6.2832, 0.016, 0.068],
+    ['seg', 3.22, 0, 3.22, 0.6, 0.07], ['disk', 3.22, 0.82, 0.075], ['seg', 3.1, 0, 3.34, 0, 0.011], ['seg', 3.1, 0.6, 3.22, 0.6, 0.011],
+    ['seg', 3.5, 0.6, 3.5, 0.3, 0.07], ['seg', 4.0, 0.6, 4.0, 0, 0.07], ['arc', 3.75, 0.3, 0.25, 0.3, 3.1416, 3.1416, 0.016, 0.068],
+    ['seg', 3.38, 0.6, 3.5, 0.6, 0.011], ['seg', 3.88, 0.6, 4.0, 0.6, 0.011], ['seg', 4.0, 0, 4.1, 0, 0.011],
+    ['arc', 4.46, 0.75, 0.21, 0.25, 0.3, 3.44, 0.014, 0.05], ['seg', 4.287, 0.609, 4.65, 0.391, 0.068], ['arc', 4.46, 0.25, 0.23, 0.25, -2.84, 3.44, 0.014, 0.05],
+  ],
+  // Geometric: circles and straight strokes, an even weight, pointed M
+  geometric: [
+    ['seg', 0.02, 0, 0.13, 1, 0.045], ['seg', 0.13, 1, 0.44, 0.04, 0.045], ['seg', 0.44, 0.04, 0.75, 1, 0.045], ['seg', 0.75, 1, 0.86, 0, 0.045],
+    ['arc', 1.31, 0.31, 0.31, 0.31, 0, 6.2832, 0.045, 0.045],
+    ['arc', 1.99, 0.31, 0.31, 0.31, 0, 5.65, 0.045, 0.045], ['seg', 1.68, 0.31, 2.3, 0.31, 0.04],
+    ['seg', 2.44, 0, 2.44, 1, 0.045], ['arc', 2.75, 0.31, 0.31, 0.31, 0, 6.2832, 0.045, 0.045],
+    ['seg', 3.24, 0, 3.24, 0.62, 0.045], ['disk', 3.24, 0.84, 0.06],
+    ['seg', 3.42, 0.62, 3.42, 0.31, 0.045], ['seg', 4.04, 0.62, 4.04, 0, 0.045], ['arc', 3.73, 0.31, 0.31, 0.31, 3.1416, 3.1416, 0.045, 0.045],
+    ['arc', 4.47, 0.745, 0.235, 0.245, 0.4, 4.3, 0.045, 0.045], ['arc', 4.47, 0.255, 0.255, 0.255, -2.75, 4.32, 0.045, 0.045],
+  ],
+}
+LETTERING.bold = LETTERING.geometric.map(q => q.map((v, i) => (q[0] === 'seg' && i === 5) || (q[0] === 'arc' && i > 6) ? v * 1.65 : q[0] === 'disk' && i === 3 ? v * 1.3 : v))
+LETTERING.mono = null // the first monoline (strokes())
+function primDist(q, x, y) {
+  if (q[0] === 'seg') {
+    const [, x0, y0, x1, y1, w] = q, bx = x1 - x0, by = y1 - y0, px = x - x0, py = y - y0
+    const h = Math.max(0, Math.min(1, (px * bx + py * by) / Math.max(bx * bx + by * by, 1e-9)))
+    return Math.hypot(px - bx * h, py - by * h) - w
+  }
+  if (q[0] === 'disk') return Math.hypot(x - q[1], y - q[2]) - q[3]
+  const [, cx, cy, rx, ry, a0, span, w0, w1] = q, qx = x - cx, qy = y - cy
+  const th = Math.atan2(qy / ry, qx / rx), into = (((th - a0) % TAU) + TAU) % TAU
+  const w = (t) => w0 + (w1 - w0) * Math.cos(t) ** 2
+  if (into <= span) return Math.hypot(qx - rx * Math.cos(th), qy - ry * Math.sin(th)) - w(th)
+  const e0 = a0, e1 = a0 + span
+  return Math.min(Math.hypot(qx - rx * Math.cos(e0), qy - ry * Math.sin(e0)) - w(e0), Math.hypot(qx - rx * Math.cos(e1), qy - ry * Math.sin(e1)) - w(e1))
+}
+function letteringCanvas(prims, w) {
+  const k = w / 4.8, h = Math.round((Y1 - Y0) * k), c = mk(w, h), g = c.getContext('2d'), img = g.createImageData(w, h)
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    const x = (i + 0.5) / k, y = Y1 - (j + 0.5) / k
+    let d = 1e9; for (const q of prims) d = Math.min(d, primDist(q, x, y))
+    const a = Math.max(0, Math.min(1, 0.5 - d * k))
+    const o = (j * w + i) * 4; img.data[o] = img.data[o + 1] = img.data[o + 2] = 255; img.data[o + 3] = Math.round(a * 255)
+  }
+  g.putImageData(img, 0, 0); return c
+}
+const FONT = Q.get('font') || 'bold'
+const textC = LETTERING[FONT] ? letteringCanvas(LETTERING[FONT], 1024) : glyphCanvas('text', 1024), catC = glyphCanvas('cat', 512)
+if (Q.has('spec')) { const sc = document.createElement('div'); sc.style.cssText = 'position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#0a0e17;z-index:5'; textC.style.cssText = 'width:92vw;filter:none'; sc.appendChild(textC); document.body.appendChild(sc) }
 
 // ---------- shaders ----------
 const VS = `#version 300 es
