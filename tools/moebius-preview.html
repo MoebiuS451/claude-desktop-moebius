@@ -1,0 +1,411 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Moebius preview</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}#r{position:fixed;left:0;top:0;margin:0;padding:8px;font:28px monospace;color:#0f0;background:#000;display:none}#lab{position:fixed;left:14px;bottom:10px;font:600 26px Bahnschrift,Segoe UI,sans-serif;color:#fff;text-shadow:0 1px 4px #000;letter-spacing:.02em}</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<pre id="r"></pre>
+<div id="lab"></div>
+<script type="module">
+// P0/P1 prototype of the Moebius ribbon: a one-sided band laid out as an infinity sign.
+// Engine "quads": the spine is sampled in 128 segments (in the mod: a small geometry
+// buffer pass); each pixel tests the 256 projected triangles, keeps the two nearest
+// layers (crossing over and under), and shades the band from its (u, s) coordinates.
+// Query: ?t=seconds (absent = real time)  &shape=b|g (Bernoulli, Gerono)  &tw=0..0.95 (twist
+//  concentration)  &wid=0.16  &lift=0.24  &def=0..3  &cam=1..3  &bg=0..3  &tex=1..3
+//  &fill=0..1.3 (gauge, absent = off)  &cold=0..1  &light=1  &px=&py= (pointer, pixels)
+//  &pulse=age (seconds, click pulse)  &dec=0 (no decals)  &shadow=0  &lab=text  &bench=60
+const Q = new URLSearchParams(location.search)
+const num = (k, d) => (Q.has(k) ? parseFloat(Q.get(k)) : d)
+const W = num('w', 1280), H = num('h', 720)
+const cv = document.getElementById('c')
+cv.width = W; cv.height = H
+if (Q.has('lab')) { const l = document.getElementById('lab'); l.textContent = Q.get('lab'); if (Q.get('light') === '1') { l.style.color = '#1a1d26'; l.style.textShadow = 'none' } }
+const gl = cv.getContext('webgl2', { preserveDrawingBuffer: true, antialias: false })
+gl.getExtension('EXT_color_buffer_float')
+
+const P = {
+  shape: Q.get('shape') || 'b', tw: num('tw', 0.72), wid: num('wid', 0.13), lift: num('lift', 0.24),
+  def: num('def', 0), cam: num('cam', 1), bg: num('bg', 2), tex: num('tex', 2),
+  fill: num('fill', -1), cold: num('cold', 0), light: num('light', 0),
+  px: num('px', -1), py: num('py', -1), pulse: num('pulse', -1), dec: num('dec', 1), shadow: num('shadow', 1),
+}
+const CYCLE = 24, N = 128, TAU = Math.PI * 2
+
+// ---------- geometry (CPU here, a buffer pass in the mod) ----------
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
+const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]]
+const mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k]
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+const norm = a => mul(a, 1 / Math.hypot(a[0], a[1], a[2]))
+
+function camera(tau) {
+  const ph = TAU * tau / CYCLE
+  let psi, th, roll = 0, D = 3.3, tilt = 0
+  if (P.cam === 2) { psi = ph; th = 0.5; D = 3.5; tilt = -1.15 }
+  else if (P.cam === 3) {
+    psi = 0.45 * Math.sin(ph) + 0.18 * Math.sin(3 * ph + 1); th = 0.1 + 0.2 * Math.sin(2 * ph)
+    roll = 0.1 * Math.sin(ph + 2); D = 3.3 * (1 + 0.12 * Math.sin(2 * ph + 0.3))
+  } else { psi = 0.55 * Math.sin(ph); th = 0.12 + 0.14 * Math.sin(2 * ph + 0.7) }
+  const pos = mul([Math.cos(th) * Math.sin(psi), Math.sin(th), Math.cos(th) * Math.cos(psi)], D)
+  const F = norm(mul(pos, -1))
+  let R = norm(cross(F, [0, 1, 0])), U = cross(R, F)
+  const cr = Math.cos(roll), sr = Math.sin(roll)
+  ;[R, U] = [add(mul(R, cr), mul(U, sr)), add(mul(U, cr), mul(R, -sr))]
+  return { pos, F, R, U, psi, th, tilt, f: 1 / Math.tan((30 * Math.PI) / 360) }
+}
+
+// The twist: a smooth staircase, steep near x = 0 (r = 0: uniform half-twist).
+function stair(x, r) {
+  const xw = x - TAU * Math.round(x / TAU)
+  const h = 2 * Math.atan2((1 + r) * Math.sin(xw / 2), (1 - r) * Math.cos(xw / 2))
+  return h + (x - xw)
+}
+
+function spine(t, cam, tau) {
+  const s = Math.sin(t), c = Math.cos(t)
+  let x, y
+  if (P.shape === 'g') { x = c; y = s * c } else { const d = 1 + s * s; x = c / d; y = (s * c) / d }
+  let lift = P.lift, w = P.wid, z
+  const sp = Math.sin(cam.psi)
+  if (P.def === 1) { const f = 1 + 0.45 * sp * Math.tanh(3 * x); x *= f; y *= f }
+  if (P.def === 2) { w *= 1 + 0.35 * Math.sin(2 * t - (TAU * tau) / 6); lift *= 1 + 0.6 * Math.sin(2 * cam.psi) }
+  z = lift * Math.sin(t)
+  if (P.def === 3) { z -= 0.9 * x * Math.abs(x) * sp; y += 0.12 * x * x * Math.sin(cam.th * 4) }
+  return { p: [x, y, z], w }
+}
+
+const T0 = Math.PI / 2 // the seam sits at a crossing, away from the decals
+function geometry(tau, cam) {
+  // arc length on a fine table, then 128 even segments
+  const tc = T0 + Math.PI * 0.35 + (TAU * tau) / CYCLE + (P.def === 2 ? 1.5 * cam.psi : 0)
+  const phiOf = t => (Math.PI * stair(t - tc, P.tw)) / TAU
+  // arc length (the texture coordinate u) and a sampling measure that also counts the
+  // twist, so the segments crowd where the band turns edge-on
+  const M = 2048, ts = [], L = [0], S = [0]
+  for (let k = 0; k <= M; k++) ts.push(T0 + (TAU * k) / M)
+  let prev = spine(ts[0], cam, tau), pphi = phiOf(ts[0])
+  for (let k = 1; k <= M; k++) {
+    const q = spine(ts[k], cam, tau), ph = phiOf(ts[k]), dl = Math.hypot(...sub(q.p, prev.p))
+    L.push(L[k - 1] + dl); S.push(S[k - 1] + dl + 2.5 * q.w * Math.abs(ph - pphi)); prev = q; pphi = ph
+  }
+  const total = L[M]
+  const inv = (A, target) => { let lo = 0, hi = M; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (A[m] < target) lo = m; else hi = m } const f = (target - A[lo]) / Math.max(1e-12, A[hi] - A[lo]); return ts[lo] + f * (ts[hi] - ts[lo]) }
+  const uOfT = t => { const k = Math.min(1, Math.max(0, (t - T0) / TAU)), fk = k * M, i = Math.min(M - 1, Math.floor(fk)); return (L[i] + (fk - i) * (L[i + 1] - L[i])) / total }
+  const ca = Math.cos(cam.tilt), sa = Math.sin(cam.tilt)
+  const tilt = v => [v[0], v[1] * ca - v[2] * sa, v[1] * sa + v[2] * ca]
+  const proj = v => { const q = sub(v, cam.pos), d = dot(q, cam.F); return [W / 2 + (dot(q, cam.R) / d) * cam.f * H / 2, H / 2 + (dot(q, cam.U) / d) * cam.f * H / 2, d] }
+  const data = new Float32Array((N + 1) * 6 * 4)
+  const put = (i, row, v) => data.set(v, (row * (N + 1) + i) * 4)
+  const corners = []
+  for (let i = 0; i <= N; i++) {
+    const t = i === N ? T0 + TAU : inv(S, (i / N) * S[M])
+    const a = spine(t, cam, tau), b = spine(t + 1e-3, cam, tau), b0 = spine(t - 1e-3, cam, tau)
+    const T = norm(sub(b.p, b0.p))
+    const side = norm(cross([0, 0, 1], T)), up = cross(T, side)
+    const phi = phiOf(t)
+    const d = add(mul(up, Math.cos(phi)), mul(side, Math.sin(phi)))
+    const n = tilt(norm(cross(T, d))), C = tilt(a.p)
+    const pm = proj(tilt(sub(a.p, mul(d, a.w)))), pp = proj(tilt(add(a.p, mul(d, a.w))))
+    const hw = Math.hypot(pp[0] - pm[0], pp[1] - pm[1]) / 2
+    const e = Math.min(1.5 / Math.max(hw, 1e-3), 4)
+    // corners inflated by e (1.5 px of margin for the edge antialiasing)
+    const mid = [(pm[0] + pp[0]) / 2, (pm[1] + pp[1]) / 2, (pm[2] + pp[2]) / 2]
+    const inf = q => [mid[0] + (q[0] - mid[0]) * (1 + e), mid[1] + (q[1] - mid[1]) * (1 + e), q[2]]
+    const qm = inf(pm), qp = inf(pp)
+    put(i, 0, [qm[0], qm[1], qm[2], e]); put(i, 1, [qp[0], qp[1], qp[2], hw])
+    put(i, 2, [n[0], n[1], n[2], i === N ? 1 : uOfT(t)]); put(i, 3, [C[0], C[1], C[2], a.w])
+    corners.push([qm, qp, mid])
+  }
+  for (let i = 0; i < N; i++) {
+    const q = [corners[i][0], corners[i][1], corners[i + 1][0], corners[i + 1][1]]
+    put(i, 4, [Math.min(...q.map(v => v[0])) - 2, Math.min(...q.map(v => v[1])) - 2, Math.max(...q.map(v => v[0])) + 2, Math.max(...q.map(v => v[1])) + 2])
+    const td = [corners[i + 1][2][0] - corners[i][2][0], corners[i + 1][2][1] - corners[i][2][1]]
+    const cd = [corners[i][1][0] - corners[i][0][0], corners[i][1][1] - corners[i][0][1]]
+    put(i, 5, [td[0], td[1], cd[0], cd[1]])
+  }
+  // decals: the top of each lobe (undeformed shape), as u
+  const top = (a0, a1) => { let best = a0, by = -1e9; for (let k = 0; k <= 400; k++) { const t = a0 + ((a1 - a0) * k) / 400, s = Math.sin(t), c = Math.cos(t); const y = P.shape === 'g' ? s * c : (s * c) / (1 + s * s); if (y > by) { by = y; best = t } } return uOfT(best) }
+  const uText = top(Math.PI / 2, (3 * Math.PI) / 2), uCat = top((3 * Math.PI) / 2, (5 * Math.PI) / 2)
+  return { data, total, uText, uCat }
+}
+
+// ---------- decals (in the mod: vector shapes in the scene SVG) ----------
+await document.fonts.load('300 200px Bahnschrift')
+const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c }
+const textC = mk(1024, 256)
+{ const g = textC.getContext('2d'); g.fillStyle = '#fff'; g.font = '300 196px Bahnschrift'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('MoebiuS', 512, 138) }
+const textAspect = (() => { const g = textC.getContext('2d'); g.font = '300 196px Bahnschrift'; return (g.measureText('MoebiuS').width + 60) / 200 })()
+const catC = mk(512, 416)
+{
+  const g = catC.getContext('2d'); g.scale(512 / 800, 416 / 650); g.translate(-100, -70)
+  g.strokeStyle = '#fff'; g.lineWidth = 46; g.lineJoin = 'miter'
+  for (const d of ['M238 470L300 115L372 242', 'M762 470L700 115L628 242', 'M296 405H465M535 405H704', 'M417 497H583L500 678Z', 'M122 522H376M174 598H407M247 670H435', 'M624 522H878M593 598H826M565 670H753']) g.stroke(new Path2D(d))
+}
+
+// ---------- shaders ----------
+const VS = `#version 300 es
+in vec2 p; void main(){ gl_Position = vec4(p, 0.0, 1.0); }`
+const FS = `#version 300 es
+precision highp float;
+uniform vec2 size; uniform float time;
+uniform sampler2D geo, textT, catT;
+uniform vec3 camPos, camR, camU, camF;
+uniform vec2 parallax;
+uniform float bgMode, texMode, fill, cold, light, pulse, dec, shadowOn;
+uniform vec2 ptr;
+uniform vec4 decal; // uText, halfText, uCat, halfCat (in u)
+out vec4 outColor;
+const float PI = 3.14159265;
+vec4 G(int i, int r){ return texelFetch(geo, ivec2(i, r), 0); }
+struct Hit { float d; float i; float a; float s; float al; };
+float hsh(vec2 p){ uvec2 q = uvec2(ivec2(floor(p)) + 32768); uint h = q.x * 1597334677u ^ q.y * 3812015801u; h = h * 1597334677u; h ^= h >> 16u; h *= 3812015801u; return float(h) / 4294967296.0; }
+float vnoise(vec2 p, float per){
+  vec2 i = floor(p), f = fract(p), u = f * f * (3.0 - 2.0 * f);
+  vec2 i1 = i + 1.0; if (per > 0.0) { i = mod(i, per); i1 = mod(i1, per); }
+  return mix(mix(hsh(i), hsh(vec2(i1.x, i.y)), u.x), mix(hsh(vec2(i.x, i1.y)), hsh(i1), u.x), u.y);
+}
+float fbm(vec2 p, float per){ float f = 0.0, a = 0.5; for (int k = 0; k < 4; k++) { f += a * vnoise(p, per); p = p * 2.0 + 7.3; per *= 2.0; a *= 0.5; } return f; }
+bool sameSurf(float a, float b){ float d = abs(a - b); return d < 2.5 || d > 125.5; }
+void consider(inout Hit h1, inout Hit h2, Hit c){
+  if (c.d < h1.d) { if (!sameSurf(c.i, h1.i)) h2 = h1; h1 = c; }
+  else if (c.d < h2.d && !sameSurf(c.i, h1.i)) h2 = c;
+}
+void tri(vec2 p, int i, vec4 P0, vec4 P1, vec4 P2, vec2 q0, vec2 q1, vec2 q2, inout Hit h1, inout Hit h2){
+  vec2 v0 = P1.xy - P0.xy, v1 = P2.xy - P0.xy, v2 = p - P0.xy;
+  float den = v0.x * v1.y - v1.x * v0.y; if (abs(den) < 1e-7) return;
+  float b1 = (v2.x * v1.y - v1.x * v2.y) / den, b2 = (v0.x * v2.y - v2.x * v0.y) / den, b0 = 1.0 - b1 - b2;
+  if (min(b0, min(b1, b2)) < -1e-4) return;
+  vec2 q = q0 * b0 + q1 * b1 + q2 * b2;
+  float d = P0.z * b0 + P1.z * b1 + P2.z * b2;
+  float e = mix(G(i, 0).w, G(i + 1, 0).w, q.x), hw = mix(G(i, 1).w, G(i + 1, 1).w, q.x);
+  float s = q.y * (1.0 + e);
+  float al = clamp((1.0 - abs(s)) * max(hw, 0.7) + 0.5, 0.0, 1.0);
+  if (al <= 0.0) return;
+  consider(h1, h2, Hit(d, float(i), q.x, clamp(s, -1.0, 1.0), al));
+}
+void seg(int i, vec2 p, inout Hit h1, inout Hit h2){
+  vec4 bb = G(i, 4); if (p.x < bb.x || p.y < bb.y || p.x > bb.z || p.y > bb.w) return;
+  vec4 a0 = G(i, 0), a1 = G(i, 1), b0 = G(i + 1, 0), b1 = G(i + 1, 1);
+  tri(p, i, a0, a1, b1, vec2(0, -1), vec2(0, 1), vec2(1, 1), h1, h2);
+  tri(p, i, a0, b1, b0, vec2(0, -1), vec2(1, 1), vec2(1, -1), h1, h2);
+}
+void trace(vec2 p, out Hit h1, out Hit h2){
+  h1 = Hit(1e9, -10.0, 0.0, 0.0, 0.0); h2 = h1;
+  for (int k = 0; k < 64; k++) seg(k, p, h1, h2);
+  for (int k = 64; k < 128; k++) seg(k, p, h1, h2);
+}
+// ---- palette (provisional, P2 decides) ----
+vec3 BG0() { return light > 0.5 ? vec3(0.955, 0.94, 0.915) : vec3(0.02, 0.027, 0.05); }
+vec3 BG1() { return light > 0.5 ? vec3(0.89, 0.865, 0.83) : vec3(0.06, 0.08, 0.135); }
+vec3 ALB() { return light > 0.5 ? vec3(0.985, 0.975, 0.955) : vec3(0.9, 0.87, 0.82); }
+vec3 ACC() { return light > 0.5 ? vec3(0.12, 0.3, 0.55) : vec3(0.36, 0.78, 0.86); }
+vec3 WARM() { return light > 0.5 ? vec3(0.72, 0.36, 0.2) : vec3(0.93, 0.55, 0.36); }
+vec3 film(float x){ return 0.5 + 0.5 * cos(2.0 * PI * (x + vec3(0.0, 0.33, 0.67))); }
+
+vec3 background(vec2 fc){
+  vec2 uv = fc / size;
+  vec2 p = (fc - 0.5 * size) / size.y + parallax;
+  vec3 c = mix(BG0(), BG1(), smoothstep(-0.2, 1.1, uv.y));
+  float ink = light > 0.5 ? -1.0 : 1.0;
+  if (bgMode > 0.5 && bgMode < 1.5) {           // mist
+    vec2 q = p * 2.2;
+    float n = fbm(q + vec2(fbm(q + time * 0.03, 0.0), fbm(q + 3.1 - time * 0.025, 0.0)) * 1.6, 0.0);
+    c += ink * (mix(ACC(), WARM(), smoothstep(0.35, 0.75, fbm(q * 0.7 + 9.0, 0.0))) * 0.16 * smoothstep(0.35, 0.85, n));
+  } else if (bgMode > 1.5 && bgMode < 2.5) {    // Cassini ovals: the lemniscate's own family
+    vec2 z = p * 2.4; float a = 0.62;
+    float v = length(z - vec2(a, 0.0)) * length(z + vec2(a, 0.0));
+    float L = log(v) * 3.2 - time * 0.12;
+    float w = fwidth(L);
+    float line = 1.0 - smoothstep(0.0, 1.6 * w + 0.015, abs(fract(L) - 0.5) * 2.0 - (1.0 - 0.06));
+    line = smoothstep(0.0, 1.0, 1.0 - abs(fract(L) - 0.5) * 2.0);
+    line = pow(line, 14.0) * smoothstep(0.08, 0.6, v);
+    float fade = exp(-0.5 * length(z)) * (0.6 + 0.4 * fbm(z * 1.5 + time * 0.05, 0.0));
+    c += ink * mix(ACC(), WARM(), 0.5 + 0.5 * sin(L * 0.7)) * line * fade * 0.3;
+    c += ink * ACC() * 0.05 * exp(-v * 2.0);
+  } else if (bgMode > 2.5) {                    // drifting dust, three depths
+    for (int k = 0; k < 3; k++) {
+      float fk = float(k), sc = 9.0 + fk * 9.0;
+      vec2 q = (p + parallax * (fk + 1.0) * 1.5 + vec2(time * 0.004 * (fk + 1.0), 0.0)) * sc;
+      vec2 id = floor(q), f = fract(q) - 0.5;
+      float h = hsh(id + fk * 17.0);
+      vec2 o = vec2(hsh(id + 3.0), hsh(id + 5.0)) - 0.5;
+      float d = length(f - o * 0.7);
+      float tw = 0.55 + 0.45 * sin(time * (0.6 + h * 1.4) + h * 40.0);
+      c += ink * step(0.72, h) * smoothstep(0.06 - fk * 0.012, 0.0, d) * tw * (0.5 - fk * 0.12) * mix(vec3(1.0), ACC(), h);
+    }
+  }
+  float vig = smoothstep(1.25, 0.35, length((uv - 0.5) * vec2(size.x / size.y, 1.0)));
+  c *= light > 0.5 ? mix(0.94, 1.0, vig) : mix(0.55, 1.0, vig);
+  return c;
+}
+
+// decal: coordinates in the decal box, turned so the glyphs are never mirrored nor upside down
+float decalAt(Hit h, float u, float uc, float hl, float aspect, sampler2D T, out float box){
+  float du = u - uc; du -= floor(du + 0.5);
+  float a = du / hl, b = h.s / 0.78;
+  box = smoothstep(1.25, 0.9, abs(a)) * smoothstep(1.2, 0.85, abs(b));
+  if (abs(a) > 1.0 || abs(b) > 1.0) return 0.0;
+  int i = int(h.i); vec4 dir = G(i, 5);
+  float sx = dir.x >= 0.0 ? 1.0 : -1.0;
+  vec2 x2 = dir.xy * sx; float sy = (x2.x * dir.w - x2.y * dir.z) >= 0.0 ? 1.0 : -1.0;
+  vec2 st = vec2(0.5 + 0.5 * a * sx, 0.5 + 0.5 * b * sy);
+  return texture(T, st).a;
+}
+
+vec3 shade(Hit h, vec2 fc, out float occl){
+  int i = int(h.i); float a = h.a;
+  vec4 n0 = G(i, 2), n1 = G(i + 1, 2);
+  vec3 N = normalize(mix(n0.xyz, n1.xyz, a));
+  float u = mix(n0.w, n1.w, a);
+  vec3 C = mix(G(i, 3).xyz, G(i + 1, 3).xyz, a);
+  vec3 V = normalize(camPos - C);
+  float fs = dot(N, V) >= 0.0 ? 1.0 : -1.0; N *= fs;
+  float u2 = fs > 0.0 ? u : u + 1.0, s2 = fs > 0.0 ? h.s : -h.s;
+  vec3 alb = ALB();
+  float flow = time * 0.035;
+  if (texMode < 1.5) {                           // bands
+    float b = 0.5 + 0.5 * sin(2.0 * PI * (u2 * 9.0 - time * 0.06) + s2 * 0.8);
+    alb = mix(alb, mix(WARM(), ACC(), 0.5 + 0.5 * sin(PI * u2)), smoothstep(0.25, 0.85, b) * 0.55);
+  } else if (texMode < 2.5) {                    // iridescent film, gliding
+    float n = fbm(vec2(u2 * 10.0 - flow * 10.0, s2 * 1.3 + 4.0), 20.0);
+    vec3 f = mix(film(dot(N, V) * 0.7 + n * 0.8 + u2 * 0.5 - time * 0.02), vec3(1.0), 0.4);
+    alb = mix(alb, f * alb * 1.15, light > 0.5 ? 0.3 : 0.5);
+  } else {                                       // engraving
+    float n = fbm(vec2(u2 * 24.0 - flow * 24.0, s2 * 2.0), 48.0);
+    float lines = 0.5 + 0.5 * sin(s2 * 64.0 + n * 5.0);
+    alb *= 0.78 + 0.22 * lines;
+    alb = mix(alb, WARM(), 0.25 * smoothstep(0.55, 0.8, n));
+  }
+  vec3 Lk = normalize(-camF * 0.55 + camU * 0.75 - camR * 0.45);
+  float dif = max(dot(N, Lk), 0.0) * 0.8 + 0.22;
+  float spec = pow(max(dot(N, normalize(Lk + V)), 0.0), 50.0) * 1.3;
+  float fres = pow(1.0 - abs(dot(N, V)), 3.0);
+  vec3 R = reflect(-V, N);
+  vec3 env = mix(BG1() * 1.4, light > 0.5 ? vec3(1.0) : ACC() * 0.6, smoothstep(-0.3, 0.8, dot(R, camU)));
+  vec3 col = alb * dif * (light > 0.5 ? vec3(1.0, 0.985, 0.96) : vec3(1.0, 0.96, 0.9));
+  col += env * 0.18 + spec * (light > 0.5 ? 0.35 : 0.9) + fres * (light > 0.5 ? ACC() * 0.35 : ACC() * 0.7);
+  col *= 1.0 - 0.18 * smoothstep(0.75, 1.0, abs(h.s)); // rounded edges
+  col += (light > 0.5 ? ACC() * 0.25 : mix(ACC(), vec3(1.0), 0.6) * 0.35) * smoothstep(0.9, 1.0, abs(h.s)); // the band's edge
+  // decals and what moves under them
+  occl = 1.0;
+  if (dec > 0.5) {
+    float bt, bc;
+    float tt = decalAt(h, u, decal.x, decal.y, 4.0, textT, bt);
+    float tc = decalAt(h, u, decal.z, decal.w, 1.2, catT, bc);
+    float under = max(bt, bc);
+    if (under > 0.0) {
+      vec2 q = vec2(u2 * 60.0 - time * 0.5, s2 * 5.0);
+      float caus = pow(0.5 + 0.25 * (sin(q.x + 2.0 * sin(q.y + time)) + sin(q.y * 1.7 - q.x * 0.6 + time * 1.3)), 4.0);
+      vec3 tint = bt > bc ? ACC() : WARM();
+      col = mix(col, col * (light > 0.5 ? 0.92 : 0.7) + tint * (0.18 + 0.55 * caus), under * 0.75);
+    }
+    float glyph = max(tt, tc);
+    vec3 ink = light > 0.5 ? vec3(0.08, 0.1, 0.16) : vec3(1.0, 0.99, 0.96);
+    col = mix(col, ink + (light > 0.5 ? vec3(0.0) : (tt > tc ? ACC() : WARM()) * 0.25), glyph * 0.95);
+  }
+  // gauge: light running along the one side; one loop = 100 %, it then carries on over the reverse
+  if (fill >= 0.0) {
+    // gauge: light runs once round the loop (both faces), from the crossing; past 100 % a
+    // second, warmer run starts over it and breathes
+    float f1 = min(fill, 1.0);
+    float lit = smoothstep(f1 + 0.004, f1 - 0.004, u);
+    float head = exp(-pow((f1 - u) * 30.0, 2.0)) * step(u, f1 + 0.04) * step(fill, 1.0);
+    float over = fill > 1.0 ? smoothstep(fill - 1.0 + 0.004, fill - 1.0 - 0.004, u) : 0.0;
+    float breathe = 0.7 + 0.3 * sin(time * 2.1);
+    vec3 alert = mix(WARM(), vec3(1.0, 0.3, 0.22), 0.55);
+    float k = (light > 0.5 ? 0.6 : 1.0) * (0.65 + 0.35 * (1.0 - abs(h.s)));
+    col *= mix(light > 0.5 ? 0.86 : 0.58, 1.0, lit);
+    col += ACC() * (lit * 0.26 + head * 1.3) * k * (1.0 - over);
+    col += alert * over * (0.35 + 0.45 * breathe) * k;
+  }  // pointer: the pointer is a second light
+  if (ptr.x >= 0.0) {
+    vec2 m = (ptr - 0.5 * size) / (0.5 * size.y);
+    vec3 Lp = normalize(camR * m.x * 1.3 + camU * m.y * 1.3 - camF * 1.0);
+    float sp2 = pow(max(dot(N, normalize(Lp + V)), 0.0), 50.0);
+    float near = exp(-dot(fc - ptr, fc - ptr) / (0.012 * size.y * size.y));
+    col += (sp2 * 1.2 + near * 0.55) * (light > 0.5 ? WARM() * 0.6 : vec3(1.0, 0.86, 0.7));
+  }
+  // click: a pulse travels round the band (and comes back on the other face)
+  if (pulse >= 0.0) {
+    float pos = 0.3 + pulse * 0.4;
+    float dd = u2 - pos; dd -= 2.0 * floor(dd / 2.0 + 0.5);
+    float band = exp(-pow(dd * 22.0, 2.0)) * exp(-pulse * 0.25);
+    col += band * (light > 0.5 ? ACC() * 0.7 : mix(ACC(), vec3(1.0), 0.5) * 1.4);
+  }
+  // cold: the band stills and frosts
+  if (cold > 0.0) {
+    float l = dot(col, vec3(0.3, 0.55, 0.15));
+    col = mix(col, l * (light > 0.5 ? vec3(0.86, 0.92, 1.0) : vec3(0.72, 0.86, 1.05)), cold * 0.8);
+    vec2 q = vec2(u2 * 90.0, s2 * 9.0);
+    float cr = pow(vnoise(q, 180.0), 9.0) + 0.5 * pow(vnoise(q * 2.3 + 3.0, 0.0), 14.0);
+    float rim = smoothstep(0.55, 1.0, abs(h.s));
+    col += cold * (cr * 0.9 + rim * 0.3) * (light > 0.5 ? vec3(0.55, 0.7, 0.95) * 0.5 : vec3(0.75, 0.9, 1.0) * 0.6);
+  }
+  // contact shadow from the band above (crossings)
+  if (shadowOn > 0.5) {
+    vec2 off = vec2(0.012, -0.018) * size.y;
+    Hit s1, s2h; trace(fc + off, s1, s2h);
+    if (s1.al > 0.0 && !sameSurf(s1.i, h.i) && s1.d < h.d - 0.05) occl = 1.0 - 0.55 * s1.al;
+  }
+  return col;
+}
+
+void main(){
+  vec2 fc = gl_FragCoord.xy;
+  vec3 c = background(fc);
+  Hit h1, h2; trace(fc, h1, h2);
+  if (cold > 0.0) { float l = dot(c, vec3(0.3, 0.55, 0.15)); c = mix(c, l * vec3(0.85, 0.93, 1.05), cold * 0.6); }
+  float o;
+  if (h2.al > 0.0) { vec3 s = shade(h2, fc, o); c = mix(c, s * o, h2.al); }
+  if (h1.al > 0.0) { vec3 s = shade(h1, fc, o); c = mix(c, s * o, h1.al); }
+  c += (hsh(fc + fract(time) * 100.0) - 0.5) / 255.0;
+  outColor = vec4(c, 1.0);
+}`
+function compile(type, src) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { const r = document.getElementById('r'); r.style.display = 'block'; r.textContent = gl.getShaderInfoLog(s); throw new Error(gl.getShaderInfoLog(s)) } return s }
+const prog = gl.createProgram()
+gl.attachShader(prog, compile(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog); gl.useProgram(prog)
+const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf)
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW)
+const loc = gl.getAttribLocation(prog, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0)
+const U = n => gl.getUniformLocation(prog, n)
+function tex(unit, nearest) { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); const f = nearest ? gl.NEAREST : gl.LINEAR; gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, f); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, f); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t }
+const geoT = tex(0, true)
+gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, N + 1, 6, 0, gl.RGBA, gl.FLOAT, null)
+gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true)
+tex(1, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, textC)
+tex(2, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, catC)
+gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false)
+gl.uniform1i(U('geo'), 0); gl.uniform1i(U('textT'), 1); gl.uniform1i(U('catT'), 2)
+gl.uniform2f(U('size'), W, H)
+gl.uniform1f(U('bgMode'), P.bg); gl.uniform1f(U('texMode'), P.tex); gl.uniform1f(U('fill'), P.fill)
+gl.uniform1f(U('cold'), P.cold); gl.uniform1f(U('light'), P.light); gl.uniform1f(U('pulse'), P.pulse)
+gl.uniform1f(U('dec'), P.dec); gl.uniform1f(U('shadowOn'), P.shadow)
+gl.uniform2f(U('ptr'), P.px, P.px >= 0 ? H - P.py : -1)
+
+function frame(tau) {
+  const cam = camera(tau)
+  const g = geometry(tau, cam)
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, geoT)
+  gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, N + 1, 6, gl.RGBA, gl.FLOAT, g.data)
+  const hw = 2 * P.wid * 0.78
+  gl.uniform4f(U('decal'), g.uText, (textAspect * hw) / 2 / g.total, g.uCat, (1.25 * hw) / 2 / g.total)
+  gl.uniform1f(U('time'), tau)
+  gl.uniform3fv(U('camPos'), cam.pos); gl.uniform3fv(U('camR'), cam.R); gl.uniform3fv(U('camU'), cam.U); gl.uniform3fv(U('camF'), cam.F)
+  gl.uniform2f(U('parallax'), -Math.sin(cam.psi) * 0.08, -cam.th * 0.08)
+  gl.viewport(0, 0, W, H); gl.drawArrays(gl.TRIANGLES, 0, 3)
+}
+if (Q.has('bench')) {
+  const n = num('bench', 60), ms = []
+  for (let k = 0; k < n; k++) { const t0 = performance.now(); frame(k * 0.1); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); ms.push(performance.now() - t0) }
+  ms.sort((a, b) => a - b); const r = document.getElementById('r'); r.style.display = 'block'
+  r.textContent = `median ${ms[n >> 1].toFixed(2)} ms  p90 ${ms[Math.floor(n * 0.9)].toFixed(2)} ms  ${W}x${H}\n${gl.getParameter(gl.RENDERER)}`
+} else if (Q.has('t')) frame(num('t', 0))
+else { const t0 = performance.now(); const loop = () => { frame((performance.now() - t0) / 1000); requestAnimationFrame(loop) }; loop() }
+</script>
+</body>
+</html>

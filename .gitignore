@@ -1,0 +1,4 @@
+tools/.edge-profile/
+tools/shots/
+__pycache__/
+.claude-plugin/types/
