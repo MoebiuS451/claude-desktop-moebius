@@ -1,7 +1,7 @@
 // Moebius: a one-sided band laid out as an infinity sign (Bernoulli's lemniscate),
 // with a half-twist that travels round it, behind the Claude desktop app.
 // Passes: `state` keeps the clocks, the camera and the click pulse; `geo` lays the
-// band's 129 cross-sections (both edges and the normal) for this frame; `band`
+// band's 257 cross-sections (both edges and the normal) for this frame; `band`
 // rasterises the 128 segments as triangles into a buffer, bottom strand first and
 // the strand that crosses over last, each with its soft shadow; the picture lays a
 // background (Cassini ovals, the lemniscate's own family) under the band.
@@ -32,8 +32,8 @@ const v = values({
   mind: [0, 2],
 })
 
-const N = 128          // segments round the loop
-const TOP = 20         // the segments either side of the crossing that pass over
+const N = 256          // segments round the loop
+const TOP = 40         // the segments either side of the crossing that pass over
 const T0 = PI / 2      // the seam: the crossing, away from the text and the cat
 const LIFT = 0.24      // the strands' height at the crossing
 const WID = 0.13       // half the band's width
@@ -219,6 +219,33 @@ const geo: Buffer = buffer({ size: [N + 1, 3], float: 32, filter: 'nearest' }, p
   return row < 0.5 ? vec4(vec3(c - d * w), u) : row < 1.5 ? vec4(vec3(c + d * w), w) : vec4(n, 0)
 })
 
+// The decals' reading direction this frame: x 1 when u runs to the right on screen,
+// y 1 when s runs up once x is applied (texel 0 the text, 1 the cat)
+function onScreen(q: V3): V2 {
+  const pos = vec4(state.at(vec2(1, 0))).xyz
+  const r = vec4(state.at(vec2(2, 0))).xyz
+  const up = vec4(state.at(vec2(3, 0))).xyz
+  const f = vec3(normalize(vec3(-pos.x, -pos.y, -pos.z)))
+  const d = vec3(q - pos)
+  const depth = max(dot(d, f), 0.1)
+  return vec2(dot(d, r) / depth, dot(d, up) / depth)
+}
+const DIR: Buffer = buffer({ size: [2, 1], float: 16, filter: 'nearest' }, p => {
+  const uc = p.cell.x < 0.5 ? U_TEXT : U_CAT
+  const i = floor(uc * N + 0.5)
+  const a0 = vec4(geo.at(vec2(i - 3, 0))).xyz
+  const a1 = vec4(geo.at(vec2(i - 3, 1))).xyz
+  const b0 = vec4(geo.at(vec2(i + 3, 0))).xyz
+  const b1 = vec4(geo.at(vec2(i + 3, 1))).xyz
+  const c0 = vec4(geo.at(vec2(i, 0))).xyz
+  const c1 = vec4(geo.at(vec2(i, 1))).xyz
+  const t = vec2(onScreen(vec3((b0 + b1) * 0.5)) - onScreen(vec3((a0 + a1) * 0.5)))
+  const c = vec2(onScreen(c1) - onScreen(c0))
+  const sx = t.x >= 0 ? 1 : -1
+  const sy = t.x * sx * c.y - t.y * sx * c.x >= 0 ? 1 : -1
+  return vec4(sx, sy, 0, 1)
+})
+
 // ---------- the band ----------
 // Segment of the j-th draw: from the bottom strand at the crossing (N / 2) outward,
 // so the strand that passes over (near 0) comes last
@@ -227,7 +254,8 @@ function segOf(j: number): number {
   const k = mod(j, 2) > 0.5 ? m + (j + 1) / 2 : m - j / 2
   return mod(k, N)
 }
-const CORNER = table([[0, -1], [0, 1], [1, 1], [0, -1], [1, 1], [1, -1]])
+// two quads across the band (s -1 to 0, 0 to 1), two triangles each
+const CORNER = table([[0, -1], [0, 0], [1, 0], [0, -1], [1, 0], [1, -1], [0, 0], [0, 1], [1, 1], [0, 0], [1, 1], [1, 0]])
 const band = buffer({ filter: 'linear' })
 // One corner of a segment, projected: the band (kind 0), or a shadow, wider and
 // offset down and right (kind 1 on the ground, 2 cast by the top strand)
@@ -239,7 +267,8 @@ function place(seg: number, vertex: number, kind: number) {
   const e1 = vec4(geo.at(vec2(idx, 1)))
   const nn = vec4(geo.at(vec2(idx, 2)))
   const mid = vec3((e0.xyz + e1.xyz) * 0.5)
-  const edge = vec3(mix(mid, cr.y < 0 ? e0.xyz : e1.xyz, shadow > 0.5 ? 1.5 : 1))
+  const side = vec3(cr.y < 0 ? e0.xyz : e1.xyz)
+  const edge = vec3(mix(mid, side, abs(cr.y) * (shadow > 0.5 ? 1.5 : 1)))
   const pos = vec4(state.at(vec2(1, 0))).xyz
   const r = vec4(state.at(vec2(2, 0))).xyz
   const up = vec4(state.at(vec2(3, 0))).xyz
@@ -250,7 +279,7 @@ function place(seg: number, vertex: number, kind: number) {
   const off = vec2(shadow > 0.5 ? vec2(0.022, -0.04) : vec2(0))
   const at = vec2(((dot(q, r) / depth) * FOV) / aspect + off.x, (dot(q, up) / depth) * FOV + off.y)
   return {
-    at: vec4(at, 0, 1),
+    at: vec4(at * depth, 0, depth),
     a: vec4(nn.xyz, e0.w + 2 * kind),
     b: vec4(edge, cr.y),
     hide: shadow > 0.5 && pick(v.flags, 4) < 0.5,
@@ -263,22 +292,22 @@ function shade(s: Spot): V4 {
 // Drawn in order: the ground shadows, the band without the strand that crosses over,
 // that strand's shadow on what lies under it, then the strand itself
 const ground = shapes(
-  { count: 6, instances: N, cover: 0.6, draw: 'triangles', into: band, blend: 'over', clear: true },
+  { count: 12, instances: N, cover: 0.6, draw: 'triangles', into: band, blend: 'over', clear: true },
   (vertex, instance) => place(instance, vertex, 1),
   s => shade(s),
 )
 const lower = shapes(
-  { count: 6, instances: N - TOP, cover: 0.6, draw: 'triangles', into: band, blend: 'over' },
+  { count: 12, instances: N - TOP, cover: 0.6, draw: 'triangles', into: band, blend: 'over' },
   (vertex, instance) => place(segOf(instance), vertex, 0),
   s => paint(s),
 )
 const cast = shapes(
-  { count: 6, instances: TOP, cover: 0.15, draw: 'triangles', into: band, blend: 'over' },
+  { count: 12, instances: TOP, cover: 0.15, draw: 'triangles', into: band, blend: 'over' },
   (vertex, instance) => place(segOf(instance + N - TOP), vertex, 2),
   s => shade(s),
 )
 const upper = shapes(
-  { count: 6, instances: TOP, cover: 0.15, draw: 'triangles', into: band, blend: 'over' },
+  { count: 12, instances: TOP, cover: 0.15, draw: 'triangles', into: band, blend: 'over' },
   (vertex, instance) => place(segOf(instance + N - TOP), vertex, 0),
   s => paint(s),
 )
@@ -326,9 +355,58 @@ function catDist(p: V2): number {
 const TEXT_ATLAS = buffer({ size: [500, 130], once: true, filter: 'linear' }, p =>
   vec4(clamp(textDist(vec2(-0.1 + p.uv.x * 5, -0.15 + p.uv.y * 1.3)) * 4, 0, 1), 0, 0, 1),
 )
-const CAT_ATLAS = buffer({ size: [134, 130], once: true, filter: 'linear' }, p =>
-  vec4(clamp(catDist(vec2(-0.05 + p.uv.x * 1.33, -0.15 + p.uv.y * 1.3)) * 4, 0, 1), 0, 0, 1),
-)
+// The cat, every frame, over x -0.1 to 1.6 and y -0.3 to 1.6: r its strokes, g its
+// shadow on the band, b the Zs it sleeps under (distances x 4, 8 bits)
+function rot(p: V2, c: V2, a: number): V2 {
+  const q = vec2(p - c)
+  return vec2(c + vec2(q.x * cos(a) - q.y * sin(a), q.x * sin(a) + q.y * cos(a)))
+}
+// a keyframed pulse: 0 outside [a, d], 1 at b, back to 0 at c
+function key(t: number, a: number, b: number, c: number): number {
+  return t < b ? clamp((t - a) / max(b - a, 0.0001), 0, 1) : clamp((c - t) / max(c - b, 0.0001), 0, 1)
+}
+function zee(p: V2, o: V2, z: number): number {
+  const a = vec2(o + vec2(0, z))
+  const b = vec2(o + vec2(z, z))
+  return min(min(sdSeg(p, a, b), sdSeg(p, b, o)), sdSeg(p, o, vec2(o + vec2(z, 0))))
+}
+const CAT_ATLAS = buffer({ size: [170, 190], filter: 'linear' }, p => {
+  const q0 = vec2(-0.1 + p.uv.x * 1.7, -0.3 + p.uv.y * 1.9)
+  const asleep = v.cold > 0.5 ? 1 : 0
+  // awake: bobbing (1.6 s), the left ear flicks now and then (4.6 s), the whiskers twitch (2.6 s)
+  const ph = mod(time, 1.6) / 1.6
+  const bob = (0.5 - 0.5 * cos(ph * 2 * PI)) * 0.157 * (1 - asleep)
+  const te = mod(time, 4.6) / 4.6
+  const flick = (key(te, 0.84, 0.87, 0.9) + 0.6 * key(te, 0.9, 0.93, 1)) * (1 - asleep)
+  const tw = key(mod(time, 2.6) / 2.6, 0.45, 0.5, 0.55) * (1 - asleep)
+  // asleep: it breathes (3.6 s), standing on its chin
+  const br = 1 + 0.05 * (0.5 - 0.5 * cos((mod(time, 3.6) / 3.6) * 2 * PI)) * asleep
+  const q = vec2(q0.x, q0.y / br - bob)
+  let d = 100
+  for (let k = 0; k < 15; k++) {
+    const sg = vec4(CAT.at(k))
+    const ear = k < 1.5 ? 1 : 0
+    const wl = k > 8.5 && k < 11.5 ? 1 : 0
+    const wr = k > 11.5 ? 1 : 0
+    const pe = rot(q, vec2(0.315, 0.385), -0.157 * flick * ear)
+    const pw = rot(pe, vec2(0.462, 0.191), 0.07 * tw * wl)
+    const pr = rot(pw, vec2(0.769, 0.191), -0.07 * tw * wr)
+    d = min(d, sdSeg(pr, sg.xy, sg.zw))
+  }
+  // its shadow on the band, squeezed as it rises
+  const rx = 0.372 - 0.086 * (bob / 0.157)
+  const sh = clamp(1 - length(vec2((q0.x - 0.615) / rx, (q0.y + 0.107) / 0.057)), 0, 1) * 0.4 * (1 - asleep)
+  // three Zs rise over its right ear and fade, one after the other
+  let zd = 100
+  for (const k of [0, 1, 2]) {
+    const tz = mod(time - k * 1.2, 3.6) / 3.6
+    const fade = clamp(min(tz / 0.2, (1 - tz) / 0.3), 0, 1)
+    const z = 0.16 + k * 0.03
+    const o = vec2(1.05 + k * 0.13, 0.75 + k * 0.23 + (tz - 0.5) * 0.17)
+    zd = min(zd, zee(q0, o, z) + (1 - fade) * 0.2)
+  }
+  return vec4(clamp(d * 4, 0, 1), sh, clamp((zd + (1 - asleep) * 0.3) * 4, 0, 1), 1)
+})
 
 function paint(s: Spot): V4 {
   const code = s.a.w
@@ -377,20 +455,18 @@ function paint(s: Spot): V4 {
   col = vec3(col + mix(vec3(mix(acc, vec3(1), 0.6) * 0.35), vec3(acc * 0.25), lt) * (smoothstep(0.9, 1, abs(sv)) * (1 + 2 * think)))
 
   // text and cat: glyphs turned so they never read mirrored nor upside down
-  const gu = vec2(dx(u), dy(u))
-  const gs = vec2(dx(sv), dy(sv))
-  const sx = gu.x >= 0 ? 1 : -1
-  const sy = gu.x * sx * gs.y - gu.y * sx * gs.x >= 0 ? 1 : -1
+  const oT = vec4(DIR.at(vec2(0, 0)))
+  const oC = vec4(DIR.at(vec2(1, 0)))
   const dt0 = u - U_TEXT - floor(u - U_TEXT + 0.5)
   const dc0 = u - U_CAT - floor(u - U_CAT + 0.5)
-  const yy = (sv * sy * WID) / CAP + 0.5
-  const pt = vec2((dt0 * LENGTH * sx) / CAP + 2.4, yy)
-  const pc = vec2((dc0 * LENGTH * sx) / CAP + 0.615, (sv * sy * WID) / CAP + 0.5)
+  const pt = vec2((dt0 * LENGTH * oT.x) / CAP + 2.4, (sv * oT.y * WID) / CAP + 0.5)
+  const pc = vec2((dc0 * LENGTH * oC.x) / CAP + 0.615, (sv * oC.y * WID) / CAP + 0.5)
   const aa = max(fwidth(pt.x), fwidth(pt.y)) * 0.8 + 0.004
   const inT = step(abs(pt.x - 2.4), 2.45) * step(abs(pt.y - 0.5), 0.64)
-  const inC = step(abs(pc.x - 0.615), 0.66) * step(abs(pc.y - 0.5), 0.64)
+  const inC = step(abs(pc.x - 0.75), 0.84) * step(abs(pc.y - 0.65), 0.94)
   const dT = TEXT_ATLAS.sample(vec2((pt.x + 0.1) / 5, (pt.y + 0.15) / 1.3)).r / 4
-  const dC = CAT_ATLAS.sample(vec2((pc.x + 0.05) / 1.33, (pc.y + 0.15) / 1.3)).r / 4
+  const ca = vec4(CAT_ATLAS.sample(vec2((pc.x + 0.1) / 1.7, (pc.y + 0.3) / 1.9)))
+  const dC = min(ca.r, ca.b) / 4
   const glyphT = smoothstep(0.06 + aa, 0.06 - aa, dT) * inT
   const glyphC = smoothstep(0.04 + aa, 0.04 - aa, dC) * inC
   const boxT = smoothstep(2.9, 2.5, abs(pt.x - 2.4)) * smoothstep(1.0, 0.7, abs(pt.y - 0.5))
@@ -402,8 +478,10 @@ function paint(s: Spot): V4 {
   const caus = pow(0.5 + 0.25 * (sin(qx + 2 * sin(qy + time)) + sin(qy * 1.7 - qx * 0.6 + time * 1.3)), 4)
   const tint = vec3(boxT > boxC ? acc : warm)
   col = vec3(mix(col, vec3(col * mix(0.7, 0.92, lt) + tint * (0.18 + 0.55 * caus)), under * 0.75))
+  col = vec3(col * (1 - ca.g * inC * decals))
   const glyph = max(glyphT, glyphC) * decals
-  const ink = vec3(mix(vec3(vec3(1, 0.99, 0.96) + vec3(glyphT > glyphC ? acc : warm) * 0.25), vec3(0.08, 0.1, 0.16), lt))
+  const ink0 = vec3(mix(vec3(vec3(1, 0.99, 0.96) + vec3(glyphT > glyphC ? acc : warm) * 0.25), vec3(0.08, 0.1, 0.16), lt))
+  const ink = vec3(mix(ink0, vec3(mix(vec3(0.62, 0.86, 1), vec3(0.16, 0.36, 0.58), lt)), (glyphC > glyphT ? 1 : 0) * step(0.5, v.cold)))
   col = vec3(mix(col, ink, glyph * 0.95))
 
   // context gauge: light runs once round the loop from the crossing; past the
@@ -516,4 +594,4 @@ const final = picture(p => {
   return vec4(vec3(clamp(col, 0, 1) + dith), 1)
 })
 
-export default shader({ fps: 30, passes: [state, geo, TEXT_ATLAS, CAT_ATLAS, MIST, band, ground, lower, cast, upper, final] })
+export default shader({ fps: 30, passes: [state, geo, DIR, TEXT_ATLAS, CAT_ATLAS, MIST, band, ground, lower, cast, upper, final] })
