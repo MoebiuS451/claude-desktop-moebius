@@ -9,6 +9,7 @@
 <canvas id="c"></canvas>
 <pre id="r"></pre>
 <div id="lab"></div>
+<script src="../hooks/palettes.js"></script>
 <script type="module">
 // P0/P1 prototype of the Moebius ribbon: a one-sided band laid out as an infinity sign.
 // Engine "quads": the spine is sampled in 128 segments (in the mod: a small geometry
@@ -201,11 +202,12 @@ void trace(vec2 p, out Hit h1, out Hit h2){
   for (int k = 64; k < 128; k++) seg(k, p, h1, h2);
 }
 // ---- palette (provisional, P2 decides) ----
-vec3 BG0() { return light > 0.5 ? vec3(0.955, 0.94, 0.915) : vec3(0.02, 0.027, 0.05); }
-vec3 BG1() { return light > 0.5 ? vec3(0.89, 0.865, 0.83) : vec3(0.06, 0.08, 0.135); }
-vec3 ALB() { return light > 0.5 ? vec3(0.985, 0.975, 0.955) : vec3(0.9, 0.87, 0.82); }
-vec3 ACC() { return light > 0.5 ? vec3(0.12, 0.3, 0.55) : vec3(0.36, 0.78, 0.86); }
-vec3 WARM() { return light > 0.5 ? vec3(0.72, 0.36, 0.2) : vec3(0.93, 0.55, 0.36); }
+uniform vec3 cBg0, cBg1, cAlb, cAcc, cWarm; // from hooks/palettes.js (ribbon)
+vec3 BG0() { return cBg0; }
+vec3 BG1() { return cBg1; }
+vec3 ALB() { return cAlb; }
+vec3 ACC() { return cAcc; }
+vec3 WARM() { return cWarm; }
 vec3 film(float x){ return 0.5 + 0.5 * cos(2.0 * PI * (x + vec3(0.0, 0.33, 0.67))); }
 
 vec3 background(vec2 fc){
@@ -385,6 +387,13 @@ tex(2, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYT
 gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false)
 gl.uniform1i(U('geo'), 0); gl.uniform1i(U('textT'), 1); gl.uniform1i(U('catT'), 2)
 gl.uniform2f(U('size'), W, H)
+{
+  const PAL = globalThis.MOEBIUS_PALETTES, light = P.light > 0.5
+  const name = Q.get('pal') || (light ? 'porcelain' : 'nacre'), rb = (light ? PAL.day : PAL.night)[name].ribbon
+  const v = h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16) / 255)
+  gl.uniform3fv(U('cBg0'), v(rb.bg0)); gl.uniform3fv(U('cBg1'), v(rb.bg1)); gl.uniform3fv(U('cAlb'), v(rb.albedo))
+  gl.uniform3fv(U('cAcc'), v(rb.accent)); gl.uniform3fv(U('cWarm'), v(rb.warm))
+}
 gl.uniform1f(U('bgMode'), P.bg); gl.uniform1f(U('texMode'), P.tex); gl.uniform1f(U('fill'), P.fill)
 gl.uniform1f(U('cold'), P.cold); gl.uniform1f(U('light'), P.light); gl.uniform1f(U('pulse'), P.pulse)
 gl.uniform1f(U('dec'), P.dec); gl.uniform1f(U('shadowOn'), P.shadow); gl.uniform1f(U('layers'), P.layers); gl.uniform1f(U('think'), P.think)

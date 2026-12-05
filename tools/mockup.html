@@ -1,0 +1,100 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Desktop Moebius mockup</title>
+<!--
+  A mock of the Claude desktop app's thread over a real render of the ribbon, to choose
+  palettes and glass by eye. Shot by tools/mockups.ps1.
+  Query: bg=shots/<file>.png (the ribbon, same size as the window), mode=dark|light,
+         pal=<palette name>, veil=0.3|0.45|0.62|0.78 (glass opacity), tag=<caption>
+  The palettes are copied from hooks/register.tsx (palettes.js): keep them in phase.
+-->
+<style>
+:root{--blur:8px}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;font:14px/1.5 "Segoe UI",system-ui,sans-serif}
+#bg{position:fixed;inset:0;background-size:cover;background-position:center bottom}
+#app{position:fixed;inset:0;display:grid;grid-template-columns:232px 1fr}
+.glass{position:absolute;inset:0;backdrop-filter:blur(var(--blur));-webkit-backdrop-filter:blur(var(--blur))}
+aside{position:relative;padding:14px 10px;border-right:1px solid var(--line)}
+aside .tint{position:absolute;inset:0;background:var(--s1);opacity:var(--veilSide)}
+aside > *:not(.glass):not(.tint){position:relative}
+.brand{font-weight:600;color:var(--t0);padding:4px 8px 12px}
+.new{display:block;margin:0 0 12px;padding:7px 10px;border-radius:8px;background:var(--s2);color:var(--t0);border:1px solid var(--line)}
+.th{padding:6px 8px;border-radius:6px;color:var(--t1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.th.on{background:var(--s3);color:var(--t0)}
+.sec{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--t2);padding:12px 8px 4px}
+main{position:relative;display:flex;flex-direction:column}
+main .tint{position:absolute;inset:0;background:var(--glass);opacity:var(--veil)}
+.col{position:relative;flex:1;width:min(760px,92%);margin:0 auto;padding:22px 0 0;color:var(--t0)}
+.user{margin:0 0 16px auto;max-width:78%;background:var(--ubg);border:1px solid var(--uborder);border-radius:8px;padding:10px 12px}
+.asst{background:var(--abg);border-radius:8px;padding:12px 14px}
+h2{font:600 19px/1.3 Georgia,"Times New Roman",serif;margin:2px 0 8px;color:var(--t0)}
+p{margin:0 0 8px}
+.muted{color:var(--t1)}
+a{color:var(--accent);text-decoration:underline;text-underline-offset:2px}
+code{font:12.5px Consolas,monospace;background:var(--s2);padding:1px 5px;border-radius:4px}
+pre{font:12.5px/1.5 Consolas,monospace;background:var(--s1);border:1px solid var(--line);border-radius:6px;padding:10px 12px;margin:8px 0;color:var(--t0)}
+.k{color:var(--accent)} .s{color:var(--success)} .c{color:var(--t2)}
+table{border-collapse:collapse;margin:6px 0 4px;font-size:13px}
+td,th{border:1px solid var(--line);padding:4px 10px;text-align:left}
+th{color:var(--t1);font-weight:600}
+.tool{display:inline-block;margin:8px 0 6px;padding:3px 8px;border-radius:6px;background:var(--tool);color:var(--t1);font-size:12.5px}
+.pill{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;margin-right:6px}
+.composer{position:relative;width:min(760px,92%);margin:12px auto 72px;background:var(--s1);border:1px solid var(--line);border-radius:12px;padding:12px 14px;color:var(--t2)}
+.send{position:absolute;right:10px;bottom:9px;width:28px;height:28px;border-radius:8px;background:var(--accent)}
+.tag{position:fixed;left:244px;top:10px;font:600 12px Georgia,serif;color:var(--t1);background:var(--s1);border:1px solid var(--line);padding:2px 8px;border-radius:6px}
+</style>
+</head>
+<body>
+<div id="bg"></div>
+<div id="app">
+  <aside><div class="glass"></div><div class="tint"></div>
+    <div class="brand">Claude</div>
+    <span class="new">+ New session</span>
+    <div class="sec">Today</div>
+    <div class="th on">Moebius: the twist that travels</div>
+    <div class="th">Palettes for the ribbon</div>
+    <div class="th">Gauge: one loop is the threshold</div>
+    <div class="sec">Yesterday</div>
+    <div class="th">Cassini ovals behind the band</div>
+  </aside>
+  <main><div class="glass"></div><div class="tint"></div>
+    <div class="col">
+      <div class="user">Can the gauge show the real context, 88K of 250K?</div>
+      <div class="asst">
+        <h2>The light runs round the band</h2>
+        <p>One loop of the infinity is the <a>relaunch threshold</a>; past it a second, warmer run starts over the first and breathes.</p>
+        <span class="tool">Edit hooks/moebius-shader.ts</span>
+        <pre><span class="k">const</span> lit = smoothstep(fill + <span class="s">0.004</span>, fill - <span class="s">0.004</span>, u)  <span class="c">// 1 = one loop</span></pre>
+        <table><tr><th>Model</th><th>Threshold</th><th>Full loop at</th></tr>
+          <tr><td>Opus</td><td>~250K</td><td>250K</td></tr>
+          <tr><td>Sonnet</td><td>~200K</td><td>200K</td></tr></table>
+        <p class="muted"><span class="pill" style="background:var(--success);color:var(--s0)">validate passed</span><span class="pill" style="background:var(--warning);color:var(--s0)">GPU 1.4 ms</span>Run <code>/desktop-moebius fill 0.92</code> to preview it.</p>
+      </div>
+    </div>
+    <div class="composer">Reply to Claude…<span class="send"></span></div>
+  </main>
+</div>
+<div class="tag" id="tag"></div>
+<script src="../hooks/palettes.js"></script>
+<script>
+const { night: NIGHT, day: PAPER } = globalThis.MOEBIUS_PALETTES
+const Q = new URLSearchParams(location.search)
+const light = Q.get('mode') === 'light'
+const name = Q.get('pal') || (light ? 'porcelain' : 'nacre')
+const h = (light ? PAPER : NIGHT)[name]
+const veil = parseFloat(Q.get('veil') || '0.45')
+const r = document.documentElement.style
+const set = (k, v) => r.setProperty(k, v)
+set('--accent', h.accent); set('--success', h.success); set('--warning', h.warning)
+h.surfaces.forEach((c, i) => set('--s' + i, c)); h.text.forEach((c, i) => set('--t' + i, c))
+set('--glass', h.glass); set('--ubg', h.user.bg); set('--uborder', h.user.border); set('--abg', h.assistant); set('--tool', h.tool)
+set('--line', light ? 'rgba(60,40,20,.16)' : 'rgba(255,255,255,.09)')
+set('--veil', veil); set('--veilSide', Math.min(veil + 0.25, 0.95))
+document.getElementById('bg').style.backgroundImage = `url(${Q.get('bg')})`
+document.getElementById('tag').textContent = Q.get('tag') || `${name[0].toUpperCase() + name.slice(1)} · glass ${veil}`
+</script>
+</body>
+</html>
