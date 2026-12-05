@@ -65,6 +65,13 @@
       "options": ["film", "bands", "engraving"],
       "default": "film"
     },
+    "size": {
+      "type": "string",
+      "title": "Size",
+      "description": "large: the lobes reach out past the conversation's column, so the gauge reads beside it. medium: a smaller infinity, mostly behind the column.",
+      "options": ["large", "medium"],
+      "default": "large"
+    },
     "speed": {
       "type": "string",
       "title": "Speed",

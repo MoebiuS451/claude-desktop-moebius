@@ -19,8 +19,8 @@ const v = values({
   flags: [0, 63],
   // Fixed choices in one value: deform (0 none, 1 lobe, 2 swell, 3 fold) + 4 x camera
   // (0 pendulum, 1 drift) + 8 x background (0 plain, 1 mist, 2 Cassini, 3 dust)
-  // + 32 x texture (0 bands, 1 film, 2 engraving)
-  look: [0, 95],
+  // + 32 x texture (0 bands, 1 film, 2 engraving) + 96 x size (0 large, 1 medium)
+  look: [0, 191],
   // Palettes: night (0 Nacre, 1 Copper, 2 Prism) + 3 x day (0 Porcelain, 1 Linen, 2 Opaline)
   pal: [0, 8],
   presence: [0.3, 1], // how much of the band shows over its ground
@@ -85,6 +85,8 @@ const deform = () => part(v.look, 1, 4)
 const drift = () => part(v.look, 4, 2)
 const bgKind = () => part(v.look, 8, 4)
 const texKind = () => part(v.look, 32, 3)
+// large: the lobes reach out past the conversation's column; medium: the first size
+const zoom = () => (part(v.look, 96, 2) > 0.5 ? 1 : 1.15)
 const speedK = () => {
   const s = floor(v.speed + 0.5)
   return s > 2.5 ? 0 : s > 1.5 ? 1.6 : s > 0.5 ? 1 : 0.6
@@ -148,7 +150,7 @@ const state: Buffer = buffer({ size: [5, 1], float: 32, filter: 'nearest' }, p =
   const psi = drift() > 0.5 ? 0.45 * sin(ph) + 0.18 * sin(3 * ph + 1) : 0.55 * sin(ph)
   const th = drift() > 0.5 ? 0.1 + 0.2 * sin(2 * ph) : 0.12 + 0.14 * sin(2 * ph + 0.7)
   const dist = drift() > 0.5 ? 3.3 * (1 + 0.12 * sin(2 * ph + 0.3)) : 3.3
-  const pos = vec3(vec3(cos(th) * sin(psi), sin(th), cos(th) * cos(psi)) * dist)
+  const pos = vec3(vec3(cos(th) * sin(psi), sin(th), cos(th) * cos(psi)) * (dist / zoom()))
   const f = vec3(normalize(vec3(-pos.x, -pos.y, -pos.z)))
   const r = vec3(normalize(vec3(-f.z, 0, f.x)))
   const u = cross(r, f)

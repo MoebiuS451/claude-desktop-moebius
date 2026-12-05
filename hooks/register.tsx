@@ -84,6 +84,7 @@ const DEFORM: Record<string, number> = { none: 0, lobe: 1, swell: 2, fold: 3 }
 const CAMERA: Record<string, number> = { pendulum: 0, drift: 1 }
 const BACKGROUND: Record<string, number> = { plain: 0, mist: 1, cassini: 2, dust: 3 }
 const TEXTURE: Record<string, number> = { bands: 0, film: 1, engraving: 2 }
+const SIZE: Record<string, number> = { large: 0, medium: 1 }
 const SPEED: Record<string, number> = { slow: 0, normal: 1, fast: 2, still: 3 }
 const VEIL: Record<string, number> = { transparent: 0.3, clear: 0.45, normal: 0.62, frosted: 0.78 }
 const PRESENCE: Record<string, number> = { '100': 1, '70': 0.7, '50': 0.5, '30': 0.3 }
@@ -111,6 +112,7 @@ export const register: Register = (on, options) => {
     camera: Object.keys(CAMERA),
     background: Object.keys(BACKGROUND),
     texture: Object.keys(TEXTURE),
+    size: Object.keys(SIZE),
     speed: Object.keys(SPEED),
     quality: ['high', 'low'],
     presence: Object.keys(PRESENCE),
@@ -166,12 +168,13 @@ export const register: Register = (on, options) => {
         (mode === 'light' ? 8 : 0) +
         (mode === 'dark' ? 16 : 0) +
         (isOn('lettering') ? 32 : 0),
-      // Fixed choices in one value: deform + 4 x camera + 8 x background + 32 x texture
+      // Fixed choices in one value: deform + 4 x camera + 8 x background + 32 x texture + 96 x size
       look:
         pick(DEFORM, opt('deform'), 1) +
         4 * pick(CAMERA, opt('camera'), 0) +
         8 * pick(BACKGROUND, opt('background'), 2) +
-        32 * pick(TEXTURE, opt('texture'), 1),
+        32 * pick(TEXTURE, opt('texture'), 1) +
+        96 * pick(SIZE, opt('size'), 0),
       pal: (NIGHT_IDX[nk] ?? 0) + 3 * (DAY_IDX[dk] ?? 0),
       presence: pick(PRESENCE, opt('presence'), 1),
       speed: pick(SPEED, opt('speed'), 1),

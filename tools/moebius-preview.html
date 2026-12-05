@@ -31,7 +31,7 @@ gl.getExtension('EXT_color_buffer_float')
 
 const P = {
   shape: Q.get('shape') || 'b', tw: num('tw', 0.72), wid: num('wid', 0.13), lift: num('lift', 0.24),
-  def: num('def', 1), engine: Q.get('engine') || 'quads', layers: num('layers', 2), think: num('think', 0), cam: num('cam', 1), bg: num('bg', 2), tex: num('tex', 2),
+  def: num('def', 1), engine: Q.get('engine') || 'quads', zoom: num('zoom', 1.15), layers: num('layers', 2), think: num('think', 0), cam: num('cam', 1), bg: num('bg', 2), tex: num('tex', 2),
   fill: num('fill', -1), cold: num('cold', 0), light: num('light', 0),
   px: num('px', -1), py: num('py', -1), pulse: num('pulse', -1), dec: num('dec', 1), shadow: num('shadow', 1),
 }
@@ -53,7 +53,7 @@ function camera(tau) {
     psi = 0.45 * Math.sin(ph) + 0.18 * Math.sin(3 * ph + 1); th = 0.1 + 0.2 * Math.sin(2 * ph)
     roll = 0.1 * Math.sin(ph + 2); D = 3.3 * (1 + 0.12 * Math.sin(2 * ph + 0.3))
   } else { psi = 0.55 * Math.sin(ph); th = 0.12 + 0.14 * Math.sin(2 * ph + 0.7) }
-  const pos = mul([Math.cos(th) * Math.sin(psi), Math.sin(th), Math.cos(th) * Math.cos(psi)], D)
+  const pos = mul([Math.cos(th) * Math.sin(psi), Math.sin(th), Math.cos(th) * Math.cos(psi)], D / P.zoom)
   const F = norm(mul(pos, -1))
   let R = norm(cross(F, [0, 1, 0])), U = cross(R, F)
   const cr = Math.cos(roll), sr = Math.sin(roll)
