@@ -1,6 +1,6 @@
 // Prints the shader's static tables: t of u (arc length) on the undeformed Bernoulli
 // spine, the decal places and the spine's length. node tools/gen-tables.mjs
-const TAU = Math.PI * 2, T0 = Math.PI / 2, LIFT = 0.24, M = 8192, ROWS = 256
+const TAU = Math.PI * 2, T0 = Math.PI / 2, LIFT = 0.24, M = 8192, ROWS = 65
 const spine = t => { const s = Math.sin(t), c = Math.cos(t), d = 1 + s * s; return [c / d, (s * c) / d, LIFT * s] }
 const ts = [], L = [0]
 for (let k = 0; k <= M; k++) ts.push(T0 + (TAU * k) / M)

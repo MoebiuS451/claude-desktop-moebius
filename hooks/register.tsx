@@ -89,6 +89,25 @@ const SPEED: Record<string, number> = { slow: 0, normal: 1, fast: 2, still: 3 }
 const VEIL: Record<string, number> = { transparent: 0.3, clear: 0.45, normal: 0.62, frosted: 0.78 }
 const PRESENCE: Record<string, number> = { '100': 1, '70': 0.7, '50': 0.5, '30': 0.3 }
 
+// The text on the band reaches the shader through the still picture: a row of cells
+// under the message box (magenta, the length, one code per character, 4 levels of
+// red, green and blue each), read by moebius-shader.ts. The default text sends none.
+const DEFAULT_TEXT = 'MoebiuS'
+const CHARS = ' ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-'
+const TEXT_OK = /^[A-Za-z0-9 -]{1,16}$/
+function cell(k: number, code: number): string {
+  const c = (n: number) => (Math.floor(code / n) % 4) * 85
+  return `<rect x="${710 + k * 10}" y="760" width="10" height="10" fill="rgb(${c(1)},${c(4)},${c(16)})"/>`
+}
+function stillFor(text: string): string {
+  if (text === DEFAULT_TEXT) {
+    return MOEBIUS_STILL
+  }
+  const codes = [...text].map(ch => CHARS.indexOf(ch))
+  const cells = [`<rect x="710" y="760" width="10" height="10" fill="rgb(255,0,255)"/>`, cell(1, codes.length), ...codes.map((c, k) => cell(k + 2, c))]
+  return MOEBIUS_STILL.replace('</style>', ' .word { display: none }</style>').replace(/<\/svg>$/, `<g>${cells.join('')}</g></svg>`)
+}
+
 // The thread's relaunch threshold (roll-thread doctrine), not the whole window:
 // Opus ~250K, Sonnet ~200K, Haiku 70%; any other model 75% of the window.
 function relaunchAt(model: string, window: number): number {
@@ -126,6 +145,10 @@ export const register: Register = (on, options) => {
   let fillForce: number | undefined
   const opt = (k: string): unknown => tune[k] ?? options[k]
   const isOn = (k: string) => opt(k) !== false && opt(k) !== 'off'
+  const textOf = (): string => {
+    const t = opt('text')
+    return typeof t === 'string' && TEXT_OK.test(t.trim()) ? t.trim() : DEFAULT_TEXT
+  }
 
   // Context against the relaunch threshold: 0 to 1, then up to 1.3 past it.
   let fill = 0
@@ -367,10 +390,30 @@ export const register: Register = (on, options) => {
   on('command.run', { command: 'desktop-moebius' }, async ($, e) => {
     const [key = '', value = ''] = e.args.trim().toLowerCase().split(/\s+/)
     const kilo = (t: number) => `${Math.round(t / 1000)}K`
+    // the text keeps its case and its spaces
+    if (key === 'text') {
+      const raw = e.args.trim().slice(4).trim()
+      if (raw === '' || raw.toLowerCase() === 'default') {
+        const { text: _, ...rest } = tune
+        tune = rest
+      } else if (TEXT_OK.test(raw)) {
+        tune = { ...tune, text: raw }
+      } else {
+        return { text: `The text takes 1 to 16 characters among A-Z, a-z, 0-9, space and hyphen; got "${raw}". /desktop-moebius text default goes back to ${DEFAULT_TEXT}.` }
+      }
+      try {
+        await $.store.set('tune', tune)
+      } catch (error) {
+        $.ui.log(String(error))
+      }
+      $.ui.invalidate('ui.render')
+      return { text: `text: ${textOf()}.` }
+    }
     const show = () =>
       Object.entries(CHOICES)
         .map(([k, vs]) => `${k}: ${opt(k) === true ? 'on' : opt(k) === false ? 'off' : String(opt(k) ?? '(default)')}  [${vs.join(', ')}]`)
         .concat([
+          `text: ${textOf()}  [1 to 16 of A-Z a-z 0-9 space hyphen; default: ${DEFAULT_TEXT}]`,
           `cold: ${coldForce === undefined ? 'auto' : coldForce ? 'on' : 'off'}  [auto, on, off]`,
           `fill: ${fillForce ?? 'auto'}  [auto, 0 to 1.3; 1 = the relaunch threshold, one loop]`,
           `think: ${phaseForce === undefined ? 'auto' : ['off', 'on', 'writing'][phaseForce]}  [auto, demo, on, tool, off]`,
@@ -441,7 +484,7 @@ export const register: Register = (on, options) => {
       tune = { ...tune, [key]: value }
       text = `${key}: ${value}.`
     } else {
-      return { text: `Unknown: ${key} ${value}. ${key in CHOICES ? `Values: ${CHOICES[key]?.join(', ')}.` : `Settings: ${Object.keys(CHOICES).join(', ')}, cold, fill, think, reset.`}` }
+      return { text: `Unknown: ${key} ${value}. ${key in CHOICES ? `Values: ${CHOICES[key]?.join(', ')}.` : `Settings: ${Object.keys(CHOICES).join(', ')}, text, cold, fill, think, reset.`}` }
     }
     rebuild()
     try {
@@ -463,7 +506,7 @@ export const register: Register = (on, options) => {
     // Motion, on an app without shaders, or when the shader is refused.
     return (
       <Shader module="./moebius-shader.ts" values={{ ...tuning, fill: isOn('gauge') ? (fillForce ?? fill) : 0, cold: coldForce ?? cold, mind: mind() }}>
-        <Svg source={MOEBIUS_STILL} alt="A pale band twisted once and laid out as an infinity sign, the word MoebiuS on its left lobe and a cat's head on its right" />
+        <Svg source={stillFor(textOf())} alt={`A pale band twisted once and laid out as an infinity sign, the word ${textOf()} on its left lobe and a cat's head on its right`} />
       </Shader>
     )
   })

@@ -209,8 +209,47 @@ function letteringCanvas(prims, w) {
   }
   g.putImageData(img, 0, 0); return c
 }
-const FONT = Q.get('font') || 'bold'
-const textC = LETTERING[FONT] ? letteringCanvas(LETTERING[FONT], 1024) : glyphCanvas('text', 1024), catC = glyphCanvas('cat', 512)
+// The shader's face for any text (?text=..., MoebiuS by default), laid as it lays it
+// FONT BEGIN (tools/gen-font.mjs)
+const FONT_DATA = {"chars":" ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-","glyphs":[[0,0,0.35,0.17],[0,3,0.94,0.76],[3,6,0.83,0.65],[9,1,1.05,0.87],[10,4,0.93,0.75],[14,4,0.74,0.56],[18,3,0.74,0.56],[21,2,1.18,1],[23,3,0.88,0.7],[26,1,0.18,0],[27,2,0.68,0.5],[29,3,0.84,0.66],[32,2,0.7,0.52],[34,4,1,0.86],[38,3,0.88,0.7],[41,1,1.18,1],[42,4,0.82,0.64],[46,2,1.18,1],[48,5,0.84,0.66],[53,2,0.69,0.51],[55,2,0.9,0.72],[57,3,0.88,0.7],[60,2,0.94,0.76],[62,4,1.28,1.1],[66,2,0.88,0.7],[68,3,0.9,0.72],[71,3,0.86,0.68],[74,2,0.8,0.62],[76,2,0.8,0.62],[78,1,0.73,0.55],[79,2,0.8,0.62],[81,2,0.76,0.62],[83,3,0.8,0.62],[86,3,0.8,0.62],[89,3,0.8,0.62],[92,2,0.18,0],[94,3,0.54,0.36],[97,3,0.74,0.56],[100,1,0.18,0],[101,5,1.02,0.84],[106,3,0.8,0.62],[109,1,0.68,0.62],[110,2,0.8,0.62],[112,2,0.8,0.62],[114,2,0.62,0.44],[116,2,0.5,0.32],[118,3,0.6,0.42],[121,3,0.795,0.62],[124,2,0.76,0.58],[126,4,1.02,0.84],[130,2,0.74,0.56],[132,2,0.8,0.62],[134,3,0.74,0.56],[137,4,0.78,0.6],[141,2,0.42,0.24],[143,3,0.8,0.62],[146,2,0.73,0.55],[148,3,0.84,0.66],[151,3,0.79,0.61],[154,2,0.78,0.6],[156,2,0.78,0.6],[158,2,0.74,0.56],[160,2,0.78,0.6],[162,1,0.52,0.34]],"prims":[[0,0,0.38,1],[0.38,1,0.76,0],[0.16,0.36,0.6,0.36],[0,0,0,1],[0,1,0.36,1],[0.36,0.75,0.25,100],[0,0.5,0.4,0.5],[0,0,0.4,0],[0.4,0.25,0.25,100],[0.5,0.5,0.5,101],[0,0,0,1],[0,1,0.25,1],[0,0,0.25,0],[0.25,0.5,0.5,100],[0,0,0,1],[0,1,0.56,1],[0,0.5,0.48,0.5],[0,0,0.56,0],[0,0,0,1],[0,1,0.56,1],[0,0.5,0.48,0.5],[0.5,0.5,0.5,102],[0.56,0.5,1,0.5],[0,0,0,1],[0.7,0,0.7,1],[0,0.5,0.7,0.5],[0,0,0,1],[0.5,1,0.5,0.25],[0.25,0.25,0.25,103],[0,0,0,1],[0.62,1,0,0.36],[0.2,0.56,0.66,0],[0,1,0,0],[0,0,0.52,0],[0.02,0,0.13,1],[0.13,1,0.44,0.04],[0.44,0.04,0.75,1],[0.75,1,0.86,0],[0,0,0,1],[0,1,0.7,0],[0.7,0,0.7,1],[0.5,0.5,0.5,104],[0,0,0,1],[0,1,0.36,1],[0,0.45,0.36,0.45],[0.36,0.725,0.275,100],[0.5,0.5,0.5,104],[0.62,0.3,0.98,-0.06],[0,0,0,1],[0,1,0.36,1],[0,0.45,0.36,0.45],[0.36,0.725,0.275,100],[0.3,0.45,0.66,0],[0.255,0.745,0.24,105],[0.255,0.255,0.255,106],[0,1,0.72,1],[0.36,1,0.36,0],[0,1,0,0.35],[0.35,0.35,0.35,103],[0.7,0.35,0.7,1],[0,1,0.38,0],[0.38,0,0.76,1],[0,1,0.26,0],[0.26,0,0.55,0.82],[0.55,0.82,0.84,0],[0.84,0,1.1,1],[0,1,0.7,0],[0,0,0.7,1],[0,1,0.36,0.5],[0.72,1,0.36,0.5],[0.36,0.5,0.36,0],[0,1,0.68,1],[0.68,1,0,0],[0,0,0.68,0],[0.31,0.31,0.31,104],[0.62,0,0.62,0.62],[0,0,0,1],[0.31,0.31,0.31,104],[0.31,0.31,0.31,107],[0.31,0.31,0.31,104],[0.62,0,0.62,1],[0.31,0.31,0.31,108],[0,0.31,0.62,0.31],[0.16,0,0.16,0.78],[0.4,0.78,0.24,109],[0,0.62,0.42,0.62],[0.31,0.31,0.31,104],[0.62,0.62,0.62,0],[0.36,0,0.26,103],[0,0,0,1],[0.31,0.31,0.31,110],[0.62,0.31,0.62,0],[0,0,0,0.62],[0,0.84,0,0.84],[0.36,0.62,0.36,0],[0.14,0,0.22,103],[0.36,0.84,0.36,0.84],[0,0,0,1],[0.52,0.62,0,0.24],[0.18,0.38,0.56,0],[0,0,0,1],[0,0,0,0.62],[0.21,0.41,0.21,110],[0.42,0.41,0.42,0],[0.63,0.41,0.21,110],[0.84,0.41,0.84,0],[0,0,0,0.62],[0.31,0.31,0.31,110],[0.62,0.31,0.62,0],[0.31,0.31,0.31,104],[0,0.62,0,-0.28],[0.31,0.31,0.31,104],[0.31,0.31,0.31,104],[0.62,0.62,0.62,-0.28],[0,0,0,0.62],[0.31,0.31,0.31,111],[0.16,0.462,0.149,105],[0.16,0.158,0.158,106],[0.16,0.86,0.16,0.2],[0.36,0.2,0.2,112],[0,0.62,0.42,0.62],[0,0.62,0,0.31],[0.31,0.31,0.31,103],[0.62,0.62,0.62,0],[0,0.62,0.29,0],[0.29,0,0.58,0.62],[0,0.62,0.2,0],[0.2,0,0.42,0.5],[0.42,0.5,0.64,0],[0.64,0,0.84,0.62],[0,0.62,0.56,0],[0,0,0.56,0.62],[0,0.62,0.31,0],[0.62,0.62,0.16,-0.28],[0,0.62,0.56,0.62],[0.56,0.62,0,0],[0,0,0.56,0],[0,0.3,0,0.7],[0.6,0.3,0.6,0.7],[0.3,0.7,0.3,110],[0.3,0.3,0.3,103],[0.24,0,0.24,1],[0.24,1,0,0.8],[0.3,0.7,0.3,113],[0.556,0.543,0,0],[0,0,0.62,0],[0.29,0.75,0.25,114],[0.29,0.26,0.26,115],[0.48,0,0.48,1],[0.48,1,0,0.32],[0,0.32,0.66,0.32],[0.56,1,0.08,1],[0.08,1,0.04,0.58],[0.28,0.33,0.33,116],[0.3,0.3,0.3,104],[0.66,0.36,0.66,117],[0,1,0.6,1],[0.6,1,0.18,0],[0.29,0.76,0.24,104],[0.29,0.27,0.27,104],[0.3,0.7,0.3,104],[-0.06,0.64,0.66,118],[0,0.4,0.34,0.4]],"spans":[[-1.5708,3.14159],[0.75,4.78319],[0.75,5.53319],[3.14159,3.14159],[0,6.28319],[0.4,4.3],[-2.75,4.32],[0.7,4.88319],[0,5.65],[0.35,2.79159],[0,3.14159],[1.2208,1.9208],[3.14159,1.5708],[-0.55,3.69159],[-1.5708,4.17],[-2.6,4.17],[-2.6,5],[1.9,1.24159],[-1.24,1.24]]}
+// FONT END
+const TEXT = (Q.get('text') || 'MoebiuS').slice(0, 16)
+const TEXT_FIT = 7.4, TY0 = -0.38, TY1 = 1.38
+function layText(str) {
+  const prims = [], lines = []
+  let x = 0, width = 0
+  for (const ch of str) {
+    const gi = Math.max(0, FONT_DATA.chars.indexOf(ch)), [first, count, adv, w] = FONT_DATA.glyphs[gi]
+    for (let m = 0; m < count; m++) {
+      const p = FONT_DATA.prims[first + m]
+      if (p[3] > 50) {
+        const [a0, span] = FONT_DATA.spans[p[3] - 100]
+        prims.push(['arc', p[0] + x, p[1], p[2], p[2], a0, span, 0.074, 0.074])
+        const pts = []; for (let k = 0; k <= 24; k++) { const an = a0 + (span * k) / 24; pts.push([p[0] + x + p[2] * Math.cos(an), p[1] + p[2] * Math.sin(an)]) }
+        lines.push(pts)
+      } else {
+        prims.push(['seg', p[0] + x, p[1], p[2] + x, p[3], 0.074])
+        lines.push([[p[0] + x, p[1]], [p[2] + x, p[3]]])
+      }
+    }
+    width = x + w; x += adv
+  }
+  return { prims, lines, width: Math.max(width, 0.1), sc: Math.min(1, TEXT_FIT / Math.max(width, 0.1)) }
+}
+const LAID = layText(TEXT)
+function fontCanvas(w) {
+  const span = LAID.width + 0.2, k = w / span, h = Math.round((TY1 - TY0) * k), c = mk(w, h), g = c.getContext('2d'), img = g.createImageData(w, h)
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    const x = -0.1 + (i + 0.5) / k, y = TY1 - (j + 0.5) / k
+    let d = 1e9; for (const q of LAID.prims) d = Math.min(d, primDist(q, x, y))
+    const a = Math.max(0, Math.min(1, 0.5 - d * k))
+    const o = (j * w + i) * 4; img.data[o] = img.data[o + 1] = img.data[o + 2] = 255; img.data[o + 3] = Math.round(a * 255)
+  }
+  g.putImageData(img, 0, 0); return c
+}
+GC.text = LAID.width / 2
+const FONT = Q.get('font') || 'shader'
+const textC = FONT === 'shader' ? fontCanvas(1024) : LETTERING[FONT] ? letteringCanvas(LETTERING[FONT], 1024) : glyphCanvas('text', 1024), catC = glyphCanvas('cat', 512)
 if (Q.has('spec')) { const sc = document.createElement('div'); sc.style.cssText = 'position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#0a0e17;z-index:5'; textC.style.cssText = 'width:92vw;filter:none'; sc.appendChild(textC); document.body.appendChild(sc) }
 
 // ---------- shaders ----------
@@ -225,6 +264,7 @@ uniform vec2 parallax;
 uniform float bgMode, texMode, fill, cold, light, pulse, dec, shadowOn, layers, think, noRibbon;
 uniform vec2 ptr;
 uniform vec4 decal; // uText, halfText, uCat, halfCat (in u)
+uniform float textB; // the text texture's half height, in band widths
 out vec4 outColor;
 const float PI = 3.14159265;
 vec4 G(int i, int r){ return texelFetch(geo, ivec2(i, r), 0); }
@@ -312,9 +352,9 @@ vec3 background(vec2 fc){
 }
 
 // decal: coordinates in the decal box, turned so the glyphs are never mirrored nor upside down
-float decalAt(Hit h, float u, float uc, float hl, float aspect, sampler2D T, out float box){
+float decalAt(Hit h, float u, float uc, float hl, float hb, sampler2D T, out float box){
   float du = u - uc; du -= floor(du + 0.5);
-  float a = du / hl, b = h.s / 0.78;
+  float a = du / hl, b = h.s / hb;
   box = smoothstep(1.25, 0.9, abs(a)) * smoothstep(1.2, 0.85, abs(b));
   if (abs(a) > 1.0 || abs(b) > 1.0) return 0.0;
   int i = int(h.i); vec4 dir = G(i, 5);
@@ -362,8 +402,8 @@ vec3 shade(Hit h, vec2 fc, out float occl){
   occl = 1.0;
   if (dec > 0.5) {
     float bt, bc;
-    float tt = decalAt(h, u, decal.x, decal.y, 4.0, textT, bt);
-    float tc = decalAt(h, u, decal.z, decal.w, 1.2, catT, bc);
+    float tt = decalAt(h, u, decal.x, decal.y, textB, textT, bt);
+    float tc = decalAt(h, u, decal.z, decal.w, 0.78, catT, bc);
     float under = max(bt, bc);
     if (under > 0.0) {
       vec2 q = vec2(u2 * 60.0 - time * 0.5, s2 * 5.0);
@@ -470,7 +510,9 @@ function frame(tau) {
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, geoT)
   gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, N + 1, 6, gl.RGBA, gl.FLOAT, g.data)
   const cap = 1.2 * P.wid
-  gl.uniform4f(U('decal'), g.uText, (GC.text * cap) / g.total, g.uCat, (GC.cat * cap) / g.total)
+  const tsc = FONT === 'shader' ? LAID.sc : 1, thalf = FONT === 'shader' ? GC.text + 0.1 : GC.text
+  gl.uniform4f(U('decal'), g.uText, (thalf * cap * tsc) / g.total, g.uCat, (GC.cat * cap) / g.total)
+  gl.uniform1f(U('textB'), FONT === 'shader' ? ((TY1 - TY0) / 2) * 1.2 * tsc : 0.78)
   gl.uniform1f(U('time'), tau)
   gl.uniform3fv(U('camPos'), cam.pos); gl.uniform3fv(U('camR'), cam.R); gl.uniform3fv(U('camU'), cam.U); gl.uniform3fv(U('camF'), cam.F)
   gl.uniform2f(U('parallax'), -Math.sin(cam.psi) * 0.08, -cam.th * 0.08)
@@ -511,16 +553,17 @@ function svgBody(tau, light, name) {
     const sx = b[0] >= a[0] ? 1 : -1
     const tx = (b[0] - a[0]) * sx, ty = -(b[1] - a[1]) * sx, qx = d[0] - c[0], qy = -(d[1] - c[1])
     const sy = tx * qy - ty * qx >= 0 ? 1 : -1
-    const paths = strokes(which).map(pl => {
+    const tsc = which === 'text' ? LAID.sc : 1
+    const paths = (which === 'text' ? LAID.lines : strokes(which)).map(pl => {
       const pts = []
       for (let k = 0; k < pl.length - 1; k++) for (let j = 0; j < (pl.length > 2 ? 1 : 8); j++) {
         const f = j / (pl.length > 2 ? 1 : 8), x = pl[k][0] + (pl[k + 1][0] - pl[k][0]) * f, y = pl[k][1] + (pl[k + 1][1] - pl[k][1]) * f
         pts.push([x, y])
       }
       pts.push(pl[pl.length - 1])
-      return 'M' + pts.map(([x, y]) => { const q = bandAt(u0 + ((x - GC[which]) * cap * sx) / g.total, (y - 0.5) * 1.2 * sy); return q[0].toFixed(1) + ' ' + q[1].toFixed(1) }).join('L')
+      return 'M' + pts.map(([x, y]) => { const q = bandAt(u0 + ((x - GC[which]) * cap * tsc * sx) / g.total, (y - 0.5) * 1.2 * tsc * sy); return q[0].toFixed(1) + ' ' + q[1].toFixed(1) }).join('L')
     })
-    return `<path d="${paths.join('')}" fill="none" stroke="${ink}" stroke-width="${(GS[which] * 1.2 * c[2]).toFixed(1)}" stroke-linecap="round" stroke-linejoin="round"/>`
+    return `<path class="${which === 'cat' ? 'cat' : 'word'}" d="${paths.join('')}" fill="none" stroke="${ink}" stroke-width="${(GS[which] * 1.2 * tsc * c[2]).toFixed(1)}" stroke-linecap="round" stroke-linejoin="round"/>`
   }
   return { inner: quads.map(q => q.s).join('') + lay('text', g.uText) + lay('cat', g.uCat), bg: rb.bg0 }
 }

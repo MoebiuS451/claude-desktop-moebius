@@ -44,8 +44,8 @@ const U_CAT = 0.86238  // the top of the right lobe
 const CAP = 1.2 * WID  // the glyphs' cap height on the band
 const FOV = 3.732      // 1 / tan(15 deg)
 
-// t - T0 at u = k / 255: the arc length, so the texture keeps its pace (gen-tables.mjs)
-const T_OF_U = table([0, 0.02963, 0.05925, 0.08883, 0.11837, 0.14785, 0.17724, 0.20654, 0.23574, 0.26482, 0.29376, 0.32256, 0.35121, 0.37968, 0.40799, 0.4361, 0.46403, 0.49175, 0.51927, 0.54657, 0.57366, 0.60053, 0.62717, 0.65359, 0.67978, 0.70574, 0.73147, 0.75697, 0.78224, 0.80728, 0.8321, 0.85669, 0.88106, 0.90521, 0.92915, 0.95288, 0.97639, 0.99971, 1.02283, 1.04576, 1.0685, 1.09106, 1.11344, 1.13565, 1.15771, 1.1796, 1.20135, 1.22295, 1.24442, 1.26576, 1.28699, 1.30809, 1.3291, 1.35001, 1.37082, 1.39156, 1.41222, 1.43282, 1.45336, 1.47386, 1.49431, 1.51473, 1.53513, 1.55551, 1.57589, 1.59627, 1.61666, 1.63707, 1.65751, 1.67798, 1.69849, 1.71906, 1.73969, 1.76039, 1.78117, 1.80203, 1.82298, 1.84404, 1.8652, 1.88648, 1.90789, 1.92942, 1.9511, 1.97292, 1.99489, 2.01703, 2.03932, 2.06179, 2.08444, 2.10727, 2.1303, 2.15351, 2.17693, 2.20055, 2.22438, 2.24843, 2.27269, 2.29717, 2.32187, 2.3468, 2.37196, 2.39735, 2.42296, 2.44881, 2.47488, 2.50118, 2.52771, 2.55447, 2.58145, 2.60865, 2.63606, 2.66368, 2.6915, 2.71952, 2.74773, 2.77613, 2.80469, 2.83341, 2.86228, 2.8913, 2.92044, 2.94969, 2.97904, 3.00848, 3.03798, 3.06755, 3.09715, 3.12678, 3.15641, 3.18604, 3.21564, 3.2452, 3.27471, 3.30415, 3.3335, 3.36275, 3.39189, 3.4209, 3.44977, 3.4785, 3.50706, 3.53545, 3.56366, 3.59168, 3.61951, 3.64713, 3.67454, 3.70174, 3.72871, 3.75547, 3.782, 3.80831, 3.83438, 3.86022, 3.88584, 3.91122, 3.93638, 3.96131, 3.98601, 4.0105, 4.03476, 4.0588, 4.08263, 4.10625, 4.12967, 4.15289, 4.17591, 4.19874, 4.22139, 4.24386, 4.26616, 4.28829, 4.31027, 4.33209, 4.35376, 4.3753, 4.3967, 4.41798, 4.43915, 4.4602, 4.48116, 4.50202, 4.52279, 4.54349, 4.56412, 4.58469, 4.60521, 4.62568, 4.64612, 4.66653, 4.68692, 4.70729, 4.72767, 4.74806, 4.76845, 4.78888, 4.80933, 4.82982, 4.85036, 4.87096, 4.89163, 4.91236, 4.93318, 4.95409, 4.97509, 4.9962, 5.01742, 5.03876, 5.06023, 5.08184, 5.10358, 5.12548, 5.14753, 5.16975, 5.19213, 5.21469, 5.23743, 5.26035, 5.28347, 5.30679, 5.33031, 5.35404, 5.37797, 5.40212, 5.4265, 5.45109, 5.4759, 5.50095, 5.52622, 5.55172, 5.57745, 5.60341, 5.6296, 5.65601, 5.68266, 5.70952, 5.73661, 5.76392, 5.79144, 5.81916, 5.84708, 5.8752, 5.9035, 5.93198, 5.96062, 5.98942, 6.01837, 6.04744, 6.07664, 6.10594, 6.13534, 6.16481, 6.19435, 6.22394, 6.25355, 6.28319])
+// t - T0 at u = k / 64: the arc length, so the texture keeps its pace (gen-tables.mjs)
+const T_OF_U = table([0, 0.11791, 0.23483, 0.34987, 0.46229, 0.57155, 0.67733, 0.77949, 0.87803, 0.9731, 1.06496, 1.15393, 1.24041, 1.32484, 1.40771, 1.48952, 1.5708, 1.65207, 1.73388, 1.81675, 1.90119, 1.98767, 2.07664, 2.16849, 2.26357, 2.36211, 2.46426, 2.57004, 2.67931, 2.79172, 2.90676, 3.02368, 3.14159, 3.2595, 3.37642, 3.49146, 3.60388, 3.71314, 3.81893, 3.92108, 4.01962, 4.11469, 4.20655, 4.29552, 4.382, 4.46643, 4.5493, 4.63111, 4.71239, 4.79367, 4.87548, 4.95834, 5.04278, 5.12926, 5.21823, 5.31009, 5.40516, 5.5037, 5.60585, 5.71163, 5.8209, 5.93332, 6.04835, 6.16528, 6.28319])
 
 // The palettes' own band colours: albedo, glow, warm glow, ground low, ground high
 // (hooks/palettes.js, ribbon), five rows each: Nacre, Copper, Prism, Porcelain, Linen, Opaline
@@ -58,20 +58,26 @@ const PAL = table([
   [0.973, 0.973, 0.988], [0.353, 0.247, 0.69], [0.753, 0.376, 0.494], [0.933, 0.941, 0.961], [0.863, 0.875, 0.914],
 ])
 
-// MoebiuS in a bold geometric lettering: round bowls, a pointed M, an even weight
-// (cap height 1, 4.8 long from x 0; every stroke 0.074 from its centre line)
-const SEG = table([
-  [0.02, 0, 0.13, 1], [0.13, 1, 0.44, 0.04], [0.44, 0.04, 0.75, 1], [0.75, 1, 0.86, 0], // M
-  [1.68, 0.31, 2.3, 0.31],                                                    // e, its bar
-  [2.44, 0, 2.44, 1],                                                         // b, its stem
-  [3.24, 0, 3.24, 0.62], [3.24, 0.84, 3.24, 0.84],                            // i and its dot
-  [3.42, 0.62, 3.42, 0.31], [4.04, 0.62, 4.04, 0],                            // u, its stems
-])
-// arcs: centre x, y, radius, kind (0 whole, 1 e, 2 lower half, 3 S top, 4 S foot)
-const ARC = table([[1.31, 0.31, 0.31, 0], [1.99, 0.31, 0.31, 1], [2.75, 0.31, 0.31, 0], [3.73, 0.31, 0.31, 2], [4.47, 0.745, 0.24, 3], [4.47, 0.255, 0.255, 4]])
-// each kind: the start angle and the span, counterclockwise
-const ARC_SPAN = table([[0, 6.2832], [0, 5.65], [3.1416, 3.1416], [0.4, 4.3], [-2.75, 4.32]])
+// The lettering: a bold geometric face (round bowls, a pointed M, an even weight;
+// cap height 1, every stroke 0.074 from its centre line). The text, MoebiuS unless
+// set, comes in the still picture as a row of coloured cells (register.tsx): magenta,
+// the length, then one code per character, 4 levels of red, green and blue each.
+// FONT BEGIN (tools/gen-font.mjs)
+// 64 glyphs: first stroke, strokes (6 at most), advance, width
+const GLYPH = table([[0, 0, 0.35, 0.17], [0, 3, 0.94, 0.76], [3, 6, 0.83, 0.65], [9, 1, 1.05, 0.87], [10, 4, 0.93, 0.75], [14, 4, 0.74, 0.56], [18, 3, 0.74, 0.56], [21, 2, 1.18, 1], [23, 3, 0.88, 0.7], [26, 1, 0.18, 0], [27, 2, 0.68, 0.5], [29, 3, 0.84, 0.66], [32, 2, 0.7, 0.52], [34, 4, 1, 0.86], [38, 3, 0.88, 0.7], [41, 1, 1.18, 1], [42, 4, 0.82, 0.64], [46, 2, 1.18, 1], [48, 5, 0.84, 0.66], [53, 2, 0.69, 0.51], [55, 2, 0.9, 0.72], [57, 3, 0.88, 0.7], [60, 2, 0.94, 0.76], [62, 4, 1.28, 1.1], [66, 2, 0.88, 0.7], [68, 3, 0.9, 0.72], [71, 3, 0.86, 0.68], [74, 2, 0.8, 0.62], [76, 2, 0.8, 0.62], [78, 1, 0.73, 0.55], [79, 2, 0.8, 0.62], [81, 2, 0.76, 0.62], [83, 3, 0.8, 0.62], [86, 3, 0.8, 0.62], [89, 3, 0.8, 0.62], [92, 2, 0.18, 0], [94, 3, 0.54, 0.36], [97, 3, 0.74, 0.56], [100, 1, 0.18, 0], [101, 5, 1.02, 0.84], [106, 3, 0.8, 0.62], [109, 1, 0.68, 0.62], [110, 2, 0.8, 0.62], [112, 2, 0.8, 0.62], [114, 2, 0.62, 0.44], [116, 2, 0.5, 0.32], [118, 3, 0.6, 0.42], [121, 3, 0.795, 0.62], [124, 2, 0.76, 0.58], [126, 4, 1.02, 0.84], [130, 2, 0.74, 0.56], [132, 2, 0.8, 0.62], [134, 3, 0.74, 0.56], [137, 4, 0.78, 0.6], [141, 2, 0.42, 0.24], [143, 3, 0.8, 0.62], [146, 2, 0.73, 0.55], [148, 3, 0.84, 0.66], [151, 3, 0.79, 0.61], [154, 2, 0.78, 0.6], [156, 2, 0.78, 0.6], [158, 2, 0.74, 0.56], [160, 2, 0.78, 0.6], [162, 1, 0.52, 0.34]])
+// strokes: a segment x0, y0, x1, y1, or an arc: centre x, y, radius, 100 + its span
+const PRIM = table([[0, 0, 0.38, 1], [0.38, 1, 0.76, 0], [0.16, 0.36, 0.6, 0.36], [0, 0, 0, 1], [0, 1, 0.36, 1], [0.36, 0.75, 0.25, 100], [0, 0.5, 0.4, 0.5], [0, 0, 0.4, 0], [0.4, 0.25, 0.25, 100], [0.5, 0.5, 0.5, 101], [0, 0, 0, 1], [0, 1, 0.25, 1], [0, 0, 0.25, 0], [0.25, 0.5, 0.5, 100], [0, 0, 0, 1], [0, 1, 0.56, 1], [0, 0.5, 0.48, 0.5], [0, 0, 0.56, 0], [0, 0, 0, 1], [0, 1, 0.56, 1], [0, 0.5, 0.48, 0.5], [0.5, 0.5, 0.5, 102], [0.56, 0.5, 1, 0.5], [0, 0, 0, 1], [0.7, 0, 0.7, 1], [0, 0.5, 0.7, 0.5], [0, 0, 0, 1], [0.5, 1, 0.5, 0.25], [0.25, 0.25, 0.25, 103], [0, 0, 0, 1], [0.62, 1, 0, 0.36], [0.2, 0.56, 0.66, 0], [0, 1, 0, 0], [0, 0, 0.52, 0], [0.02, 0, 0.13, 1], [0.13, 1, 0.44, 0.04], [0.44, 0.04, 0.75, 1], [0.75, 1, 0.86, 0], [0, 0, 0, 1], [0, 1, 0.7, 0], [0.7, 0, 0.7, 1], [0.5, 0.5, 0.5, 104], [0, 0, 0, 1], [0, 1, 0.36, 1], [0, 0.45, 0.36, 0.45], [0.36, 0.725, 0.275, 100], [0.5, 0.5, 0.5, 104], [0.62, 0.3, 0.98, -0.06], [0, 0, 0, 1], [0, 1, 0.36, 1], [0, 0.45, 0.36, 0.45], [0.36, 0.725, 0.275, 100], [0.3, 0.45, 0.66, 0], [0.255, 0.745, 0.24, 105], [0.255, 0.255, 0.255, 106], [0, 1, 0.72, 1], [0.36, 1, 0.36, 0], [0, 1, 0, 0.35], [0.35, 0.35, 0.35, 103], [0.7, 0.35, 0.7, 1], [0, 1, 0.38, 0], [0.38, 0, 0.76, 1], [0, 1, 0.26, 0], [0.26, 0, 0.55, 0.82], [0.55, 0.82, 0.84, 0], [0.84, 0, 1.1, 1], [0, 1, 0.7, 0], [0, 0, 0.7, 1], [0, 1, 0.36, 0.5], [0.72, 1, 0.36, 0.5], [0.36, 0.5, 0.36, 0], [0, 1, 0.68, 1], [0.68, 1, 0, 0], [0, 0, 0.68, 0], [0.31, 0.31, 0.31, 104], [0.62, 0, 0.62, 0.62], [0, 0, 0, 1], [0.31, 0.31, 0.31, 104], [0.31, 0.31, 0.31, 107], [0.31, 0.31, 0.31, 104], [0.62, 0, 0.62, 1], [0.31, 0.31, 0.31, 108], [0, 0.31, 0.62, 0.31], [0.16, 0, 0.16, 0.78], [0.4, 0.78, 0.24, 109], [0, 0.62, 0.42, 0.62], [0.31, 0.31, 0.31, 104], [0.62, 0.62, 0.62, 0], [0.36, 0, 0.26, 103], [0, 0, 0, 1], [0.31, 0.31, 0.31, 110], [0.62, 0.31, 0.62, 0], [0, 0, 0, 0.62], [0, 0.84, 0, 0.84], [0.36, 0.62, 0.36, 0], [0.14, 0, 0.22, 103], [0.36, 0.84, 0.36, 0.84], [0, 0, 0, 1], [0.52, 0.62, 0, 0.24], [0.18, 0.38, 0.56, 0], [0, 0, 0, 1], [0, 0, 0, 0.62], [0.21, 0.41, 0.21, 110], [0.42, 0.41, 0.42, 0], [0.63, 0.41, 0.21, 110], [0.84, 0.41, 0.84, 0], [0, 0, 0, 0.62], [0.31, 0.31, 0.31, 110], [0.62, 0.31, 0.62, 0], [0.31, 0.31, 0.31, 104], [0, 0.62, 0, -0.28], [0.31, 0.31, 0.31, 104], [0.31, 0.31, 0.31, 104], [0.62, 0.62, 0.62, -0.28], [0, 0, 0, 0.62], [0.31, 0.31, 0.31, 111], [0.16, 0.462, 0.149, 105], [0.16, 0.158, 0.158, 106], [0.16, 0.86, 0.16, 0.2], [0.36, 0.2, 0.2, 112], [0, 0.62, 0.42, 0.62], [0, 0.62, 0, 0.31], [0.31, 0.31, 0.31, 103], [0.62, 0.62, 0.62, 0], [0, 0.62, 0.29, 0], [0.29, 0, 0.58, 0.62], [0, 0.62, 0.2, 0], [0.2, 0, 0.42, 0.5], [0.42, 0.5, 0.64, 0], [0.64, 0, 0.84, 0.62], [0, 0.62, 0.56, 0], [0, 0, 0.56, 0.62], [0, 0.62, 0.31, 0], [0.62, 0.62, 0.16, -0.28], [0, 0.62, 0.56, 0.62], [0.56, 0.62, 0, 0], [0, 0, 0.56, 0], [0, 0.3, 0, 0.7], [0.6, 0.3, 0.6, 0.7], [0.3, 0.7, 0.3, 110], [0.3, 0.3, 0.3, 103], [0.24, 0, 0.24, 1], [0.24, 1, 0, 0.8], [0.3, 0.7, 0.3, 113], [0.556, 0.543, 0, 0], [0, 0, 0.62, 0], [0.29, 0.75, 0.25, 114], [0.29, 0.26, 0.26, 115], [0.48, 0, 0.48, 1], [0.48, 1, 0, 0.32], [0, 0.32, 0.66, 0.32], [0.56, 1, 0.08, 1], [0.08, 1, 0.04, 0.58], [0.28, 0.33, 0.33, 116], [0.3, 0.3, 0.3, 104], [0.66, 0.36, 0.66, 117], [0, 1, 0.6, 1], [0.6, 1, 0.18, 0], [0.29, 0.76, 0.24, 104], [0.29, 0.27, 0.27, 104], [0.3, 0.7, 0.3, 104], [-0.06, 0.64, 0.66, 118], [0, 0.4, 0.34, 0.4]])
+// each arc span: the start angle and the span, counterclockwise
+const ARC_SPAN = table([[-1.5708,3.14159], [0.75,4.78319], [0.75,5.53319], [3.14159,3.14159], [0,6.28319], [0.4,4.3], [-2.75,4.32], [0.7,4.88319], [0,5.65], [0.35,2.79159], [0,3.14159], [1.2208,1.9208], [3.14159,1.5708], [-0.55,3.69159], [-1.5708,4.17], [-2.6,4.17], [-2.6,5], [1.9,1.24159], [-1.24,1.24]])
+const MAXP = 6
+// FONT END
 const TEXT_W = 0.074
+const MAX_CHARS = 16
+const TEXT_FIT = 7.4    // past this length (cap heights) the text is set smaller
+const STRIP_X0 = 710    // the cells, in the still's viewBox (1600 x 900, sliced)
+const STRIP_Y = 765
+const CELL = 10
+const DEFAULT_TEXT = table([13, 41, 31, 28, 35, 47, 19]) // MoebiuS
 // The cat (usage-cadence's logo), 15 strokes, height 1 and 1.23 wide
 const CAT = table([
   [0.212, 0.385, 0.308, 0.931], [0.308, 0.931, 0.418, 0.734], [1.018, 0.385, 0.923, 0.931], [0.923, 0.931, 0.812, 0.734],
@@ -170,8 +176,8 @@ const state: Buffer = buffer({ size: [5, 1], float: 32, filter: 'nearest' }, p =
 
 // ---------- geometry: 129 cross-sections ----------
 function tOf(u: number): number {
-  const f = clamp(u, 0, 1) * 255
-  const k = min(floor(f), 254)
+  const f = clamp(u, 0, 1) * 64
+  const k = min(floor(f), 63)
   return T0 + mix(T_OF_U.at(k), T_OF_U.at(k + 1), f - k)
 }
 // The spine, deformed with the camera: the lobe on the camera's side swells (1), the
@@ -321,9 +327,8 @@ function sdSeg(p: V2, a: V2, b: V2): number {
   const h = clamp(dot(pa, ba) / max(dot(ba, ba), 0.000001), 0, 1)
   return length(vec2(pa - ba * h))
 }
-function sdArc(p: V2, k: number): number {
-  const a = vec4(ARC.at(k))
-  const sp = vec2(ARC_SPAN.at(a.w))
+function sdArc(p: V2, a: V4): number {
+  const sp = vec2(ARC_SPAN.at(a.w - 100))
   const q = vec2(p - a.xy)
   const ang = atan(q.y, q.x)
   const into = mod(ang - sp.x, 2 * PI)
@@ -332,17 +337,54 @@ function sdArc(p: V2, k: number): number {
   const p1 = vec2(a.xy + vec2(cos(sp.x + sp.y), sin(sp.x + sp.y)) * a.z)
   return into <= sp.y ? ring : min(length(vec2(p - p0)), length(vec2(p - p1)))
 }
-function textDist(p: V2): number {
-  let d = 100
-  for (let k = 0; k < 10; k++) {
-    const sg = vec4(SEG.at(k))
-    d = min(d, sdSeg(p, sg.xy, sg.zw))
-  }
-  for (let k = 0; k < 6; k++) {
-    d = min(d, sdArc(p, k))
-  }
-  return d
+function sdPrim(p: V2, a: V4): number {
+  return a.w > 50 ? sdArc(p, a) : sdSeg(p, a.xy, a.zw)
 }
+
+// The text, read off the still picture's cells: texels 0-15 one character each
+// (its code, its origin), 16 the whole (a hash, the width, the length), 17 the
+// frames left to lay the lettering again (it is laid again when the text changes)
+function cellUV(k: number, flip: number): V2 {
+  const sc = max(size.x / 1600, size.y / 900)
+  const ux = 0.5 + ((STRIP_X0 + CELL * (k + 0.5) - 800) * sc) / max(size.x, 1)
+  const uy = 0.5 + ((STRIP_Y - 450) * sc) / max(size.y, 1)
+  return vec2(ux, flip > 0.5 ? 1 - uy : uy)
+}
+function lvl(c: number): number {
+  return floor(clamp(c, 0, 1) * 3 + 0.5)
+}
+function cellCode(k: number, flip: number): number {
+  const c = vec4(scene.sample(cellUV(k, flip)))
+  return lvl(c.r) + 4 * lvl(c.g) + 16 * lvl(c.b)
+}
+function magenta(c: V4): number {
+  return step(0.7, c.r) * step(c.g, 0.3) * step(0.7, c.b)
+}
+const DEC: Buffer = buffer({ size: [MAX_CHARS + 2, 1], float: 32, filter: 'nearest' }, p => {
+  const i = p.cell.x
+  const okA = magenta(vec4(scene.sample(cellUV(0, 0))))
+  const okB = magenta(vec4(scene.sample(cellUV(0, 1))))
+  const ok = max(okA, okB)
+  const flip = okA > 0.5 ? 0 : 1
+  const len = ok > 0.5 ? clamp(cellCode(1, flip), 1, MAX_CHARS) : 7
+  let x = 0
+  let mine = vec2(-1, 0)
+  let hash = len * 131
+  let width = 0
+  for (let k = 0; k < MAX_CHARS; k++) {
+    const code = k < len ? (ok > 0.5 ? cellCode(k + 2, flip) : DEFAULT_TEXT.at(min(k, 6))) : -1
+    const g = vec4(GLYPH.at(max(code, 0)))
+    mine = k === i ? vec2(code, x) : mine
+    hash = hash + (code + 2) * (k * 37 + 11)
+    width = k < len ? x + g.w : width
+    x = k < len ? x + g.z : x
+  }
+  const prev = vec4(DEC.at(vec2(MAX_CHARS + 1, 0)))
+  const fresh = first || abs(prev.y - hash) > 0.5 ? 3 : max(prev.x - 1, 0)
+  return i < MAX_CHARS - 0.5
+    ? vec4(mine, 0, 1)
+    : i < MAX_CHARS + 0.5 ? vec4(hash, width, len, 1) : vec4(fresh, hash, 0, 1)
+})
 function catDist(p: V2): number {
   let d = 100
   for (let k = 0; k < 15; k++) {
@@ -352,11 +394,30 @@ function catDist(p: V2): number {
   return d
 }
 
-// The glyphs' distance fields, laid once: text over x -0.1 to 4.9, the cat over
-// -0.05 to 1.28, both over y -0.15 to 1.15 (distance x 4, 8 bits)
-const TEXT_ATLAS = buffer({ size: [500, 130], once: true, filter: 'linear' }, p =>
-  vec4(clamp(textDist(vec2(-0.1 + p.uv.x * 5, -0.15 + p.uv.y * 1.3)) * 4, 0, 1), 0, 0, 1),
-)
+// The text's distance field over x -0.1 to its width + 0.1 and y -0.38 to 1.2
+// (distance x 4, 8 bits), laid again for a few frames when the text changes
+const TEXT_ATLAS: Buffer = buffer({ size: [640, 144], filter: 'linear' }, p => {
+  const whole = vec4(DEC.at(vec2(MAX_CHARS, 0)))
+  const fresh = vec4(DEC.at(vec2(MAX_CHARS + 1, 0))).x
+  const q = vec2(-0.1 + p.uv.x * (whole.y + 0.2), -0.38 + p.uv.y * 1.58)
+  let idx = 0
+  for (let k = 0; k < MAX_CHARS; k++) {
+    const c = vec4(DEC.at(vec2(k, 0)))
+    idx = k < whole.z && c.y <= q.x ? k : idx
+  }
+  let d = 100
+  for (const j of [-1, 0, 1]) {
+    const k = idx + j
+    const c = vec4(DEC.at(vec2(clamp(k, 0, MAX_CHARS - 1), 0)))
+    const g = vec4(GLYPH.at(max(c.x, 0)))
+    const live = k >= 0 && k < whole.z && c.x >= 0 && fresh > 0.5 ? 1 : 0
+    for (let m = 0; m < MAXP; m++) {
+      const pr = vec4(PRIM.at(g.x + min(m, g.y - 1)))
+      d = live > 0.5 && m < g.y ? min(d, sdPrim(vec2(q.x - c.y, q.y), pr)) : d
+    }
+  }
+  return fresh > 0.5 ? vec4(clamp(d * 4, 0, 1), 0, 0, 1) : vec4(TEXT_ATLAS.at(p.cell))
+})
 // The cat, every frame, over x -0.1 to 1.6 and y -0.3 to 1.6: r its strokes, g its
 // shadow on the band, b the Zs it sleeps under (distances x 4, 8 bits)
 function rot(p: V2, c: V2, a: number): V2 {
@@ -461,18 +522,22 @@ function paint(s: Spot): V4 {
   const oC = vec4(DIR.at(vec2(1, 0)))
   const dt0 = u - U_TEXT - floor(u - U_TEXT + 0.5)
   const dc0 = u - U_CAT - floor(u - U_CAT + 0.5)
-  const pt = vec2((dt0 * LENGTH * oT.x) / CAP + 2.4, (sv * oT.y * WID) / CAP + 0.5)
+  // the text, centred on the lobe's top, set smaller when long
+  const tw = max(vec4(DEC.at(vec2(MAX_CHARS, 0))).y, 0.1)
+  const tcap = CAP * min(1, TEXT_FIT / tw)
+  const th = tw * 0.5
+  const pt = vec2((dt0 * LENGTH * oT.x) / tcap + th, (sv * oT.y * WID) / tcap + 0.5)
   const pc = vec2((dc0 * LENGTH * oC.x) / CAP + 0.615, (sv * oC.y * WID) / CAP + 0.5)
   const aaT = min(max(fwidth(pt.x), fwidth(pt.y)), 0.2) * 0.8 + 0.004
   const aaC = min(max(fwidth(pc.x), fwidth(pc.y)), 0.2) * 0.8 + 0.004
-  const inT = step(abs(pt.x - 2.4), 2.45) * step(abs(pt.y - 0.5), 0.64)
+  const inT = step(abs(pt.x - th), th + 0.09) * step(abs(pt.y - 0.41), 0.79)
   const inC = step(abs(pc.x - 0.75), 0.84) * step(abs(pc.y - 0.65), 0.94)
-  const dT = TEXT_ATLAS.sample(vec2((pt.x + 0.1) / 5, (pt.y + 0.15) / 1.3)).r / 4
+  const dT = TEXT_ATLAS.sample(vec2((pt.x + 0.1) / (tw + 0.2), (pt.y + 0.38) / 1.58)).r / 4
   const ca = vec4(CAT_ATLAS.sample(vec2((pc.x + 0.1) / 1.7, (pc.y + 0.3) / 1.9)))
   const dC = min(ca.r, ca.b) / 4
   const glyphT = smoothstep(TEXT_W + aaT, TEXT_W - aaT, dT) * inT
   const glyphC = smoothstep(0.04 + aaC, 0.04 - aaC, dC) * inC
-  const boxT = smoothstep(2.9, 2.5, abs(pt.x - 2.4)) * smoothstep(1.0, 0.7, abs(pt.y - 0.5))
+  const boxT = smoothstep(th + 0.5, th + 0.1, abs(pt.x - th)) * smoothstep(1.0, 0.7, abs(pt.y - 0.5))
   const boxC = smoothstep(1.0, 0.75, abs(pc.x - 0.615)) * smoothstep(1.0, 0.7, abs(pc.y - 0.5))
   const decals = pick(v.flags, 32)
   const under = max(boxT, boxC) * decals
@@ -597,4 +662,4 @@ const final = picture(p => {
   return vec4(vec3(clamp(col, 0, 1) + dith), 1)
 })
 
-export default shader({ fps: 30, passes: [state, geo, DIR, TEXT_ATLAS, CAT_ATLAS, MIST, band, ground, lower, cast, upper, final] })
+export default shader({ fps: 30, passes: [state, geo, DIR, DEC, TEXT_ATLAS, CAT_ATLAS, MIST, band, ground, lower, cast, upper, final] })
