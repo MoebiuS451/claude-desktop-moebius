@@ -2,7 +2,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Open Source](https://img.shields.io/badge/Open%20Source-yes-brightgreen.svg)](https://github.com/MoebiuS451/claude-desktop-moebius)
 [![Claude Code mod](https://img.shields.io/badge/Claude%20Code-mod-d97757.svg)](https://code.claude.com/docs/en/plugins)
-[![Version](https://img.shields.io/badge/version-0.1.1-blue.svg)](.claude-plugin/plugin.json)
+[![Version](https://img.shields.io/badge/version-0.1.2-blue.svg)](.claude-plugin/plugin.json)
 [![Claude desktop](https://img.shields.io/badge/app-Claude%20desktop-555.svg)](#install)
 [![Light + dark](https://img.shields.io/badge/theme-light%20%2B%20dark-8a6d3b.svg)](#light-and-dark)
 
@@ -49,7 +49,7 @@ Deformations, textures and camera, without the app:
 
 The word on the band, set with `text` (long words are set smaller so they stay on their lobe):
 
-![The band with MoebiuS, Claude Code and Infinity 2026 on its left lobe, the last one in light mode](docs/texts.png)
+![The band with MoebiuS, Claude Code and Noël à Paris on its left lobe, the last one in light mode](docs/texts.png)
 
 ## Install
 
@@ -137,7 +137,7 @@ Two ways to change them:
 | Pointer light (`pointer`) | **on**, off | The pointer as a second light, the pulse on click. |
 | Claude at work (`thinking`) | **on**, off | The faster twist and flow while Claude works, a pulse at each tool call. |
 | Lettering (`lettering`) | **on**, off | The word and the cat on the band. |
-| Text (`text`) | **MoebiuS** | The word on the left lobe: 1 to 16 characters among A-Z, a-z, 0-9, space and hyphen, case kept. Past about nine letters it is set smaller. `/desktop-moebius text default` goes back to MoebiuS. |
+| Text (`text`) | **MoebiuS** | The word on the left lobe: 1 to 16 characters among letters, figures, space, `- _ . , ! ? ' : ( ) / +` and the French accents `é è ê ë à â ç î ï ô ù û ü É È Ê À Ç`; case kept, quotes round it taken off. Past about nine letters it is set smaller. `/desktop-moebius text default` goes back to MoebiuS. |
 
 In the dialog the four switches are check boxes; in the command they take `on` or `off`.
 
@@ -147,9 +147,9 @@ With `mode` at **auto** (the default) the mod follows the light or dark mode cho
 
 ## How it works
 
-`hooks/moebius-shader.ts` is written in the app's shader language and checked by `claude plugin validate`. Each frame a small buffer lays the band's 257 cross-sections (both edges and the normal), with the half-twist and the deformation of the moment; the band is then rasterised as 256 segments of triangles, the strand that crosses under first, the one that passes over last, with soft shadows on the ground and on the lower strand. The lettering is a stroke font turned into a distance field in a buffer, laid again only when the text changes; the cat is redrawn every frame so it can move. The validator rates it *runs on any GPU*; its worst case is about 9 ms a frame on a fast GPU, and the prototype measured 1.4 ms a frame at 1440p on a real GPU. Weak GPUs show a still vector picture instead (`hooks/scene.ts`), as does Reduce Motion. The shader learns the app's light or dark mode by reading a corner of that picture, whose ground follows the mode.
+`hooks/moebius-shader.ts` is written in the app's shader language and checked by `claude plugin validate`. Each frame a small buffer lays the band's 257 cross-sections (both edges and the normal), with the half-twist and the deformation of the moment; the band is then rasterised as 256 segments of triangles, the strand that crosses under first, the one that passes over last, with soft shadows on the ground and on the lower strand. The lettering is a stroke font (93 characters, accents drawn by the shader over their base letter) turned into a distance field in a buffer, laid again only when the text changes; the cat is redrawn every frame so it can move. The validator rates it *runs on any GPU*; its worst case is about 9 ms a frame on a fast GPU, and the prototype measured 1.4 ms a frame at 1440p on a real GPU. Weak GPUs show a still vector picture instead (`hooks/scene.ts`), as does Reduce Motion. The shader learns the app's light or dark mode by reading a corner of that picture, whose ground follows the mode.
 
-The app hands a theme shader only eight numbers, all of them already in use; a custom text therefore travels inside the still picture, as a row of small coloured cells under the message box that the shader reads back (one code per character). The cells only show where the still picture does, under the glass. The default text sends none. The Claude mobile apps do not install plugins.
+The app hands a theme shader only eight numbers, all of them already in use; a custom text therefore travels inside the still picture, as a row of small coloured cells under the message box that the shader reads back (one code per character, five levels of red, green and blue). The cells only show where the still picture does, under the glass. The default text sends none. The Claude mobile apps do not install plugins.
 
 `hooks/register.tsx` builds the theme with `makeColors`, measures the context against the relaunch threshold, answers `/desktop-moebius`, and keeps the time of the last request per session, and the command's settings, in the mod's own store (`$.store`). It reads the modification time of the session transcript (never its content), and makes no network call, runs no process, writes no file.
 

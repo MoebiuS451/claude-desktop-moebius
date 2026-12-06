@@ -3,6 +3,7 @@ import type { Register, ThemeSetArgs } from 'claude-code'
 import { makeColors } from './make-colors.js'
 import './palettes.js'
 import type { Half } from './palettes'
+import { CHARS } from './font-chars'
 import { MOEBIUS_STILL } from './scene'
 
 // Desktop Moebius: a one-sided band laid out as an infinity sign behind the
@@ -93,11 +94,12 @@ const PRESENCE: Record<string, number> = { '100': 1, '70': 0.7, '50': 0.5, '30':
 // under the message box (magenta, the length, one code per character, 4 levels of
 // red, green and blue each), read by moebius-shader.ts. The default text sends none.
 const DEFAULT_TEXT = 'MoebiuS'
-const CHARS = ' ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-'
-const TEXT_OK = /^[A-Za-z0-9 -]{1,16}$/
+const TEXT_MAX = 16
+const textOk = (t: string) => t.length >= 1 && [...t].length <= TEXT_MAX && [...t].every(ch => CHARS.includes(ch))
+const LEVEL = [0, 64, 128, 191, 255]
 function cell(k: number, code: number): string {
-  const c = (n: number) => (Math.floor(code / n) % 4) * 85
-  return `<rect x="${710 + k * 10}" y="760" width="10" height="10" fill="rgb(${c(1)},${c(4)},${c(16)})"/>`
+  const c = (n: number) => LEVEL[Math.floor(code / n) % 5] ?? 0
+  return `<rect x="${710 + k * 10}" y="760" width="10" height="10" fill="rgb(${c(1)},${c(5)},${c(25)})"/>`
 }
 function stillFor(text: string): string {
   if (text === DEFAULT_TEXT) {
@@ -147,7 +149,7 @@ export const register: Register = (on, options) => {
   const isOn = (k: string) => opt(k) !== false && opt(k) !== 'off'
   const textOf = (): string => {
     const t = opt('text')
-    return typeof t === 'string' && TEXT_OK.test(t.trim()) ? t.trim() : DEFAULT_TEXT
+    return typeof t === 'string' && textOk(t.trim()) ? t.trim() : DEFAULT_TEXT
   }
 
   // Context against the relaunch threshold: 0 to 1, then up to 1.3 past it.
@@ -392,14 +394,16 @@ export const register: Register = (on, options) => {
     const kilo = (t: number) => `${Math.round(t / 1000)}K`
     // the text keeps its case and its spaces
     if (key === 'text') {
-      const raw = e.args.trim().slice(4).trim()
+      // quotes round the text are taken off: /desktop-moebius text "_-MoebiuS-_"
+      const raw = e.args.trim().slice(4).trim().replace(/^(["'“«])\s*(.*?)\s*(["'”»])$/u, '$2')
       if (raw === '' || raw.toLowerCase() === 'default') {
         const { text: _, ...rest } = tune
         tune = rest
-      } else if (TEXT_OK.test(raw)) {
+      } else if (textOk(raw)) {
         tune = { ...tune, text: raw }
       } else {
-        return { text: `The text takes 1 to 16 characters among A-Z, a-z, 0-9, space and hyphen; got "${raw}". /desktop-moebius text default goes back to ${DEFAULT_TEXT}.` }
+        const bad = [...new Set([...raw].filter(ch => !CHARS.includes(ch)))].join(' ')
+        return { text: `The text takes 1 to ${TEXT_MAX} characters among letters, figures, space and ${CHARS.slice(63)}; got "${raw}"${bad ? ` (not available: ${bad})` : ` (${[...raw].length} characters)`}. /desktop-moebius text default goes back to ${DEFAULT_TEXT}.` }
       }
       try {
         await $.store.set('tune', tune)
@@ -413,7 +417,7 @@ export const register: Register = (on, options) => {
       Object.entries(CHOICES)
         .map(([k, vs]) => `${k}: ${opt(k) === true ? 'on' : opt(k) === false ? 'off' : String(opt(k) ?? '(default)')}  [${vs.join(', ')}]`)
         .concat([
-          `text: ${textOf()}  [1 to 16 of A-Z a-z 0-9 space hyphen; default: ${DEFAULT_TEXT}]`,
+          `text: ${textOf()}  [1 to ${TEXT_MAX} of letters, figures, space, ${CHARS.slice(63)}; default: ${DEFAULT_TEXT}]`,
           `cold: ${coldForce === undefined ? 'auto' : coldForce ? 'on' : 'off'}  [auto, on, off]`,
           `fill: ${fillForce ?? 'auto'}  [auto, 0 to 1.3; 1 = the relaunch threshold, one loop]`,
           `think: ${phaseForce === undefined ? 'auto' : ['off', 'on', 'writing'][phaseForce]}  [auto, demo, on, tool, off]`,

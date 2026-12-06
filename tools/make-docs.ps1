@@ -56,9 +56,9 @@ python -I $tile $shots (Join-Path $root 'docs\rings.png') 4 @names
 
 # the text setting
 $names = @()
-foreach ($x in @(@('MoebiuS', 0), @('Claude Code', 0), @('Infinity 2026', 1))) {
+foreach ($x in @(@('MoebiuS', 0), @('Claude Code', 0), @('No%C3%ABl %C3%A0 Paris', 1))) {
   $n = "text-$($names.Count)"
-  Save-Shot 'moebius-preview.html' "w=1280&h=720&t=12&light=$($x[1])&text=$($x[0])&lab=text $($x[0])" $n
+  Save-Shot 'moebius-preview.html' "w=1280&h=720&t=12&light=$($x[1])&text=$($x[0])&lab=text $([uri]::UnescapeDataString($x[0]))" $n
   $names += $n
 }
 python -I $tile $shots (Join-Path $root 'docs\texts.png') 3 @names
