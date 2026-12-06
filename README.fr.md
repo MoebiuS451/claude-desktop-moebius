@@ -2,7 +2,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Open Source](https://img.shields.io/badge/Open%20Source-yes-brightgreen.svg)](https://github.com/MoebiuS451/claude-desktop-moebius)
 [![Claude Code mod](https://img.shields.io/badge/Claude%20Code-mod-d97757.svg)](https://code.claude.com/docs/en/plugins)
-[![Version](https://img.shields.io/badge/version-0.1.2-blue.svg)](.claude-plugin/plugin.json)
+[![Version](https://img.shields.io/badge/version-0.1.3-blue.svg)](.claude-plugin/plugin.json)
 [![Claude desktop](https://img.shields.io/badge/app-Claude%20desktop-555.svg)](#installation)
 [![Clair + sombre](https://img.shields.io/badge/th%C3%A8me-clair%20%2B%20sombre-8a6d3b.svg)](#clair-et-sombre)
 
@@ -149,7 +149,7 @@ Avec `mode` sur **auto** (le défaut), le mod suit le mode clair ou sombre chois
 
 `hooks/moebius-shader.ts` est écrit dans le langage de shader de l'app et vérifié par `claude plugin validate`. À chaque image, un petit buffer pose les 257 sections du ruban (les deux bords et la normale), avec la demi-torsion et la déformation du moment ; le ruban est ensuite rastérisé en 256 segments de triangles, le brin du dessous d'abord, celui qui passe dessus en dernier, avec des ombres douces au sol et sur le brin inférieur. Le lettrage est une police de traits (93 caractères, les accents tracés par le shader au-dessus de leur lettre de base) convertie en champ de distance dans un buffer, recalculé seulement quand le texte change ; le chat est redessiné à chaque image pour pouvoir bouger. Le validateur le classe *runs on any GPU* ; son pire cas est d'environ 9 ms par image sur un GPU rapide, et le prototype a mesuré 1,4 ms par image en 1440p sur un GPU réel. Les GPU faibles montrent à la place une image vectorielle fixe (`hooks/scene.ts`), de même que Réduire les animations. Le shader connaît le mode clair ou sombre de l'app en lisant un coin de cette image, dont le fond suit le mode.
 
-L'app ne transmet à un shader de thème que huit nombres, tous déjà utilisés ; un texte personnalisé passe donc par l'image fixe, sous forme d'une rangée de petites cases colorées sous la zone de saisie que le shader relit (un code par caractère, cinq niveaux de rouge, de vert et de bleu). Ces cases ne se voient que là où l'image fixe s'affiche, sous le verre. Le texte par défaut n'en envoie aucune. Les apps mobiles Claude n'installent pas de plugins.
+L'app ne transmet à un shader de thème que huit nombres, tous déjà utilisés ; un texte personnalisé passe donc par l'image fixe, sous forme d'une rangée de petites cases colorées sous la zone de saisie que le shader relit (d'abord cinq cases grises, pour que le shader lise les niveaux tels que l'app lui transmet l'image, puis un code par caractère, cinq niveaux de rouge, de vert et de bleu). Ces cases ne se voient que là où l'image fixe s'affiche, sous le verre. Le texte par défaut n'en envoie aucune. Les apps mobiles Claude n'installent pas de plugins.
 
 `hooks/register.tsx` construit le thème avec `makeColors`, mesure le contexte face au seuil de relance, répond à `/desktop-moebius`, et garde l'heure de la dernière requête par session, ainsi que les réglages de la commande, dans le stockage propre au mod (`$.store`). Il lit la date de modification du transcript de session (jamais son contenu), et ne fait aucun appel réseau, ne lance aucun processus, n'écrit aucun fichier.
 

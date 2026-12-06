@@ -61,7 +61,9 @@ const PAL = table([
 // The lettering: a bold geometric face (round bowls, a pointed M, an even weight;
 // cap height 1, every stroke 0.074 from its centre line). The text, MoebiuS unless
 // set, comes in the still picture as a row of coloured cells (register.tsx): magenta,
-// the length, then one code per character, 5 levels of red, green and blue each.
+// five greys (levels 0 to 4, read back as the app hands the picture over: its colour
+// curve is not assumed), the length, then one code per character, 5 levels of red,
+// green and blue each.
 // FONT BEGIN (tools/gen-font.mjs)
 // 93 glyphs: first stroke, strokes (6 at most), advance, mark (gen-font.mjs, markOf); the width is the advance - 0.18
 const GLYPH = table([[0, 0, 35, 0], [0, 3, 94, 0], [3, 6, 83, 0], [9, 1, 105, 0], [10, 4, 93, 0], [14, 4, 74, 0], [18, 3, 74, 0], [21, 2, 118, 0], [23, 3, 88, 0], [26, 1, 18, 0], [27, 2, 68, 0], [29, 3, 84, 0], [32, 2, 70, 0], [34, 4, 104, 0], [38, 3, 88, 0], [41, 1, 118, 0], [42, 4, 82, 0], [46, 2, 118, 0], [48, 5, 84, 0], [53, 2, 69, 0], [55, 2, 90, 0], [57, 3, 88, 0], [60, 2, 94, 0], [62, 4, 128, 0], [66, 2, 88, 0], [68, 3, 90, 0], [71, 3, 86, 0], [74, 2, 80, 0], [76, 2, 80, 0], [78, 1, 73, 0], [79, 2, 80, 0], [81, 2, 80, 0], [83, 3, 80, 0], [86, 3, 80, 0], [89, 3, 80, 0], [92, 2, 18, 0], [94, 3, 54, 0], [97, 3, 74, 0], [100, 1, 18, 0], [101, 5, 102, 0], [106, 3, 80, 0], [109, 1, 80, 0], [110, 2, 80, 0], [112, 2, 80, 0], [114, 2, 62, 0], [116, 2, 50, 0], [118, 3, 60, 0], [121, 3, 80, 0], [124, 2, 76, 0], [126, 4, 102, 0], [130, 2, 74, 0], [132, 2, 80, 0], [134, 3, 74, 0], [137, 4, 78, 0], [141, 2, 42, 0], [143, 3, 80, 0], [146, 2, 73, 0], [148, 3, 84, 0], [151, 3, 79, 0], [154, 2, 78, 0], [156, 2, 78, 0], [158, 2, 74, 0], [160, 2, 78, 0], [162, 1, 52, 0], [163, 1, 78, 0], [164, 1, 18, 0], [165, 1, 22, 0], [166, 2, 18, 0], [168, 3, 72, 0], [171, 1, 18, 0], [172, 2, 18, 0], [174, 1, 48, 0], [175, 1, 48, 0], [176, 1, 68, 0], [177, 2, 68, 0], [81, 2, 80, 321], [81, 2, 80, 322], [81, 2, 80, 323], [81, 2, 80, 324], [74, 2, 80, 322], [74, 2, 80, 323], [78, 1, 73, 293], [179, 1, 38, 99], [180, 1, 38, 100], [109, 1, 80, 323], [121, 3, 80, 322], [121, 3, 80, 323], [121, 3, 80, 324], [14, 4, 74, 297], [14, 4, 74, 298], [14, 4, 74, 299], [0, 3, 94, 394], [9, 1, 105, 461]])
@@ -79,7 +81,9 @@ const FS = 100 // every length and angle above is x FS
 const TEXT_W = 0.074
 const MAX_CHARS = 16
 const TEXT_FIT = 7.4    // past this length (cap heights) the text is set smaller
-const STRIP_X0 = 710    // the cells, in the still's viewBox (1600 x 900, sliced)
+const STRIP_X0 = 685    // the cells, in the still's viewBox (1600 x 900, sliced)
+const CAL = 1           // the first grey cell; the length follows the last
+const FIRST_CODE = 7
 const STRIP_Y = 765
 const CELL = 10
 const DEFAULT_TEXT = table([13, 41, 31, 28, 35, 47, 19]) // MoebiuS
@@ -367,12 +371,14 @@ function cellUV(k: number, flip: number): V2 {
   const uy = 0.5 + ((STRIP_Y - 450) * sc) / max(size.y, 1)
   return vec2(ux, flip > 0.5 ? 1 - uy : uy)
 }
-function lvl(c: number): number {
-  return floor(clamp(c, 0, 1) * 4 + 0.5)
+// a cell's code, each channel set against the thresholds between the greys as read
+function cellCode(k: number, flip: number, t0: V3, t1: V3, t2: V3, t3: V3): number {
+  const c = vec3(vec4(scene.sample(cellUV(k, flip))).rgb)
+  const l = vec3(vec3(step(t0, c)) + vec3(step(t1, c)) + vec3(step(t2, c)) + vec3(step(t3, c)))
+  return l.x + 5 * l.y + 25 * l.z
 }
-function cellCode(k: number, flip: number): number {
-  const c = vec4(scene.sample(cellUV(k, flip)))
-  return lvl(c.r) + 5 * lvl(c.g) + 25 * lvl(c.b)
+function grey(k: number, flip: number): V3 {
+  return vec3(vec4(scene.sample(cellUV(CAL + k, flip))).rgb)
 }
 function magenta(c: V4): number {
   return step(0.7, c.r) * step(c.g, 0.3) * step(0.7, c.b)
@@ -383,14 +389,23 @@ const DEC: Buffer = buffer({ size: [MAX_CHARS + 2, 1], float: 32, filter: 'neare
   const okB = magenta(vec4(scene.sample(cellUV(0, 1))))
   const ok = max(okA, okB)
   const flip = okA > 0.5 ? 0 : 1
-  const len = ok > 0.5 ? clamp(cellCode(1, flip), 1, MAX_CHARS) : 7
+  const g0 = grey(0, flip)
+  const g1 = grey(1, flip)
+  const g2 = grey(2, flip)
+  const g3 = grey(3, flip)
+  const g4 = grey(4, flip)
+  const t0 = vec3((g0 + g1) * 0.5)
+  const t1 = vec3((g1 + g2) * 0.5)
+  const t2 = vec3((g2 + g3) * 0.5)
+  const t3 = vec3((g3 + g4) * 0.5)
+  const len = ok > 0.5 ? clamp(cellCode(CAL + 5, flip, t0, t1, t2, t3), 1, MAX_CHARS) : 7
   let x = 0
   let mine = vec2(-1, 0)
   let hash = len * 131
   let width = 0
   let before = -1
   for (let k = 0; k < MAX_CHARS; k++) {
-    const code = k < len ? (ok > 0.5 ? cellCode(k + 2, flip) : DEFAULT_TEXT.at(min(k, 6))) : -1
+    const code = k < len ? (ok > 0.5 ? cellCode(k + FIRST_CODE, flip, t0, t1, t2, t3) : DEFAULT_TEXT.at(min(k, 6))) : -1
     const g = vec4(GLYPH.at(max(code, 0)))
     let kern = 0
     for (let j = 0; j < NKERN; j++) {

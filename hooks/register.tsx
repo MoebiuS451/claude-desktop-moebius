@@ -91,22 +91,28 @@ const VEIL: Record<string, number> = { transparent: 0.3, clear: 0.45, normal: 0.
 const PRESENCE: Record<string, number> = { '100': 1, '70': 0.7, '50': 0.5, '30': 0.3 }
 
 // The text on the band reaches the shader through the still picture: a row of cells
-// under the message box (magenta, the length, one code per character, 4 levels of
-// red, green and blue each), read by moebius-shader.ts. The default text sends none.
+// under the message box (magenta, five greys the shader reads its levels from, the
+// length, one code per character, 5 levels of red, green and blue each), read by
+// moebius-shader.ts. The default text sends none.
 const DEFAULT_TEXT = 'MoebiuS'
 const TEXT_MAX = 16
 const textOk = (t: string) => t.length >= 1 && [...t].length <= TEXT_MAX && [...t].every(ch => CHARS.includes(ch))
 const LEVEL = [0, 64, 128, 191, 255]
 function cell(k: number, code: number): string {
   const c = (n: number) => LEVEL[Math.floor(code / n) % 5] ?? 0
-  return `<rect x="${710 + k * 10}" y="760" width="10" height="10" fill="rgb(${c(1)},${c(5)},${c(25)})"/>`
+  return `<rect x="${685 + k * 10}" y="760" width="10" height="10" fill="rgb(${c(1)},${c(5)},${c(25)})"/>`
 }
 function stillFor(text: string): string {
   if (text === DEFAULT_TEXT) {
     return MOEBIUS_STILL
   }
   const codes = [...text].map(ch => CHARS.indexOf(ch))
-  const cells = [`<rect x="710" y="760" width="10" height="10" fill="rgb(255,0,255)"/>`, cell(1, codes.length), ...codes.map((c, k) => cell(k + 2, c))]
+  const cells = [
+    `<rect x="685" y="760" width="10" height="10" fill="rgb(255,0,255)"/>`,
+    ...LEVEL.map((_, i) => cell(1 + i, i * 31)),
+    cell(6, codes.length),
+    ...codes.map((c, k) => cell(7 + k, c)),
+  ]
   return MOEBIUS_STILL.replace('</style>', ' .word { display: none }</style>').replace(/<\/svg>$/, `<g>${cells.join('')}</g></svg>`)
 }
 
