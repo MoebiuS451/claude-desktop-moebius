@@ -95,6 +95,9 @@ const PRESENCE: Record<string, number> = { '100': 1, '70': 0.7, '50': 0.5, '30':
 // length, one code per character, 5 levels of red, green and blue each), read by
 // moebius-shader.ts. The default text sends none.
 const DEFAULT_TEXT = 'MoebiuS'
+// Off until the cells read back right in the app (0.1.3: letters still mixed up there):
+// the setting is hidden and MoebiuS is always shown
+const TEXT_ENABLED = false
 const TEXT_MAX = 16
 const textOk = (t: string) => t.length >= 1 && [...t].length <= TEXT_MAX && [...t].every(ch => CHARS.includes(ch))
 const LEVEL = [0, 64, 128, 191, 255]
@@ -154,7 +157,7 @@ export const register: Register = (on, options) => {
   const opt = (k: string): unknown => tune[k] ?? options[k]
   const isOn = (k: string) => opt(k) !== false && opt(k) !== 'off'
   const textOf = (): string => {
-    const t = opt('text')
+    const t = TEXT_ENABLED ? opt('text') : undefined
     return typeof t === 'string' && textOk(t.trim()) ? t.trim() : DEFAULT_TEXT
   }
 
@@ -399,7 +402,7 @@ export const register: Register = (on, options) => {
     const [key = '', value = ''] = e.args.trim().toLowerCase().split(/\s+/)
     const kilo = (t: number) => `${Math.round(t / 1000)}K`
     // the text keeps its case and its spaces
-    if (key === 'text') {
+    if (key === 'text' && TEXT_ENABLED) {
       // quotes round the text are taken off: /desktop-moebius text "_-MoebiuS-_"
       const raw = e.args.trim().slice(4).trim().replace(/^(["'“«])\s*(.*?)\s*(["'”»])$/u, '$2')
       if (raw === '' || raw.toLowerCase() === 'default') {
@@ -423,7 +426,7 @@ export const register: Register = (on, options) => {
       Object.entries(CHOICES)
         .map(([k, vs]) => `${k}: ${opt(k) === true ? 'on' : opt(k) === false ? 'off' : String(opt(k) ?? '(default)')}  [${vs.join(', ')}]`)
         .concat([
-          `text: ${textOf()}  [1 to ${TEXT_MAX} of letters, figures, space, ${CHARS.slice(63)}; default: ${DEFAULT_TEXT}]`,
+          ...(TEXT_ENABLED ? [`text: ${textOf()}  [1 to ${TEXT_MAX} of letters, figures, space, ${CHARS.slice(63)}; default: ${DEFAULT_TEXT}]`] : []),
           `cold: ${coldForce === undefined ? 'auto' : coldForce ? 'on' : 'off'}  [auto, on, off]`,
           `fill: ${fillForce ?? 'auto'}  [auto, 0 to 1.3; 1 = the relaunch threshold, one loop]`,
           `think: ${phaseForce === undefined ? 'auto' : ['off', 'on', 'writing'][phaseForce]}  [auto, demo, on, tool, off]`,
@@ -494,7 +497,7 @@ export const register: Register = (on, options) => {
       tune = { ...tune, [key]: value }
       text = `${key}: ${value}.`
     } else {
-      return { text: `Unknown: ${key} ${value}. ${key in CHOICES ? `Values: ${CHOICES[key]?.join(', ')}.` : `Settings: ${Object.keys(CHOICES).join(', ')}, text, cold, fill, think, reset.`}` }
+      return { text: `Unknown: ${key} ${value}. ${key in CHOICES ? `Values: ${CHOICES[key]?.join(', ')}.` : `Settings: ${Object.keys(CHOICES).join(', ')}${TEXT_ENABLED ? ', text' : ''}, cold, fill, think, reset.`}` }
     }
     rebuild()
     try {

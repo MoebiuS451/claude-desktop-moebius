@@ -2,7 +2,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Open Source](https://img.shields.io/badge/Open%20Source-yes-brightgreen.svg)](https://github.com/MoebiuS451/claude-desktop-moebius)
 [![Claude Code mod](https://img.shields.io/badge/Claude%20Code-mod-d97757.svg)](https://code.claude.com/docs/en/plugins)
-[![Version](https://img.shields.io/badge/version-0.1.3-blue.svg)](.claude-plugin/plugin.json)
+[![Version](https://img.shields.io/badge/version-0.1.4-blue.svg)](.claude-plugin/plugin.json)
 [![Claude desktop](https://img.shields.io/badge/app-Claude%20desktop-555.svg)](#installation)
 [![Clair + sombre](https://img.shields.io/badge/th%C3%A8me-clair%20%2B%20sombre-8a6d3b.svg)](#clair-et-sombre)
 
@@ -23,7 +23,7 @@ Meilleure qualité, même vue (5,6 Mo) : [docs/moebius-hq.gif](docs/moebius-hq.g
 - **Un vrai ruban de Möbius.** Une face, un bord : un ruban pâle tracé sur la lemniscate de Bernoulli, avec une seule demi-torsion concentrée en un point, qui fait le tour de la boucle (un tour en 24 s environ). Au croisement, un brin passe sur l'autre et y porte son ombre.
 - **Un ruban qui répond à la caméra.** La caméra se balance comme un pendule et le ruban change avec elle : le lobe côté caméra enfle (`lobe`), une houle de largeur le parcourt (`swell`), ou les lobes se replient (`fold`).
 - **Des textures mouvantes.** Un film irisé glisse le long du ruban (`film`), ou des bandes de couleur douces, ou une gravure fine. Sous le mot et sous le chat ondulent des caustiques teintées.
-- **Un mot et un chat.** *MoebiuS* sur le lobe gauche, en lettrage géométrique gras, et le chat d'[usage-cadence](https://github.com/MoebiuS451/claude-usage-cadence) sur le droit, qui rebondit, remue une oreille et frémit des moustaches. Tous deux sont retournés pour ne jamais se lire en miroir ni à l'envers, quelle que soit la face tournée vers vous. Le mot se change (`text`, voir [Réglages](#réglages)).
+- **Un mot et un chat.** *MoebiuS* sur le lobe gauche, en lettrage géométrique gras, et le chat d'[usage-cadence](https://github.com/MoebiuS451/claude-usage-cadence) sur le droit, qui rebondit, remue une oreille et frémit des moustaches. Tous deux sont retournés pour ne jamais se lire en miroir ni à l'envers, quelle que soit la face tournée vers vous.
 - **Un fond vivant.** Les ovales de Cassini, la famille de courbes de l'infini, s'écoulent derrière le ruban ; ou une brume colorée lente, une poussière qui dérive, un dégradé uni.
 - **La jauge de contexte.** Une lumière fait une fois le tour de la boucle depuis le croisement à mesure que le contexte du fil se remplit : un tour = le seuil de relance (Opus ~250K, Sonnet ~200K jetons, Haiku 70 % de la fenêtre). Au-delà, un second tour plus chaud démarre par-dessus et respire. `/desktop-moebius` sans argument donne le contexte réel, en milliers de jetons.
 - **Cache froid.** Après une heure sans requête (la durée de vie du cache de prompt), le ruban se désature et se givre, ses bords glacés, presque immobile ; le chat s'endort et trois Z montent. La requête suivante le ranime.
@@ -46,10 +46,6 @@ Les six chartes, trois sombres et trois claires, chacune sur son propre rendu du
 Déformations, textures et caméra, sans l'app :
 
 ![Huit rendus du ruban : déformation none, lobe, swell et fold ; texture film, bands et engraving ; caméra drift](docs/rings.png)
-
-Le mot sur le ruban, réglé par `text` (un mot long est composé plus petit pour rester sur son lobe) :
-
-![Le ruban avec MoebiuS, Claude Code et Noël à Paris sur le lobe gauche, le dernier en mode clair](docs/texts.png)
 
 ## Installation
 
@@ -117,7 +113,7 @@ claude plugin uninstall desktop-moebius@desktop-moebius
 Deux façons de les changer :
 
 1. **La fenêtre de réglages.** App desktop : cliquer sur **+** à côté de la zone de saisie, **Plugins**, puis **desktop-moebius** et ses réglages ; enregistrer, puis ouvrir un nouveau fil. Session en terminal : `/plugin`, **Installed**, **desktop-moebius**, **Configure**. Depuis un shell : `claude plugin configure desktop-moebius@desktop-moebius`. Claude Code les conserve et les applique à chaque nouveau fil.
-2. **La commande, en direct.** Dans n'importe quel fil, `/desktop-moebius` liste les réglages, leurs valeurs et le contexte du fil ; `/desktop-moebius <réglage> <valeur>` en change un aussitôt, par exemple `/desktop-moebius night copper`, `/desktop-moebius background mist`, `/desktop-moebius text Claude Code`. Le mod garde le changement d'un fil à l'autre, et il prime sur la fenêtre de réglages jusqu'à `/desktop-moebius reset`. Aperçus valables pour le fil seulement : `/desktop-moebius cold on` (le cache froid), `/desktop-moebius fill 1.2` (la jauge au-delà du seuil), `/desktop-moebius think demo` (un tour de 32 s : réflexion, appels d'outils à 6, 10 et 16 s, écriture) ; `auto` revient au direct.
+2. **La commande, en direct.** Dans n'importe quel fil, `/desktop-moebius` liste les réglages, leurs valeurs et le contexte du fil ; `/desktop-moebius <réglage> <valeur>` en change un aussitôt, par exemple `/desktop-moebius night copper`, `/desktop-moebius background mist`. Le mod garde le changement d'un fil à l'autre, et il prime sur la fenêtre de réglages jusqu'à `/desktop-moebius reset`. Aperçus valables pour le fil seulement : `/desktop-moebius cold on` (le cache froid), `/desktop-moebius fill 1.2` (la jauge au-delà du seuil), `/desktop-moebius think demo` (un tour de 32 s : réflexion, appels d'outils à 6, 10 et 16 s, écriture) ; `auto` revient au direct.
 
 | Réglage (nom dans la commande) | Valeurs (défaut en gras) | Effet |
 | :-- | :-- | :-- |
@@ -137,7 +133,6 @@ Deux façons de les changer :
 | Lumière du pointeur (`pointer`) | **on**, off | Le pointeur en seconde lumière, l'impulsion au clic. |
 | Claude au travail (`thinking`) | **on**, off | Torsion et film plus rapides pendant que Claude travaille, une impulsion à chaque appel d'outil. |
 | Lettrage (`lettering`) | **on**, off | Le mot et le chat sur le ruban. |
-| Texte (`text`) | **MoebiuS** | Le mot du lobe gauche : 1 à 16 caractères parmi les lettres, les chiffres, l'espace, `- _ . , ! ? ' : ( ) / +` et les accents `é è ê ë à â ç î ï ô ù û ü É È Ê À Ç` ; casse conservée, guillemets autour retirés. Au-delà de neuf lettres environ, il est composé plus petit. `/desktop-moebius text default` revient à MoebiuS. |
 
 Dans la fenêtre de réglages, les quatre interrupteurs sont des cases à cocher ; dans la commande, ils prennent `on` ou `off`.
 
@@ -147,13 +142,11 @@ Avec `mode` sur **auto** (le défaut), le mod suit le mode clair ou sombre chois
 
 ## Fonctionnement
 
-`hooks/moebius-shader.ts` est écrit dans le langage de shader de l'app et vérifié par `claude plugin validate`. À chaque image, un petit buffer pose les 257 sections du ruban (les deux bords et la normale), avec la demi-torsion et la déformation du moment ; le ruban est ensuite rastérisé en 256 segments de triangles, le brin du dessous d'abord, celui qui passe dessus en dernier, avec des ombres douces au sol et sur le brin inférieur. Le lettrage est une police de traits (93 caractères, les accents tracés par le shader au-dessus de leur lettre de base) convertie en champ de distance dans un buffer, recalculé seulement quand le texte change ; le chat est redessiné à chaque image pour pouvoir bouger. Le validateur le classe *runs on any GPU* ; son pire cas est d'environ 9 ms par image sur un GPU rapide, et le prototype a mesuré 1,4 ms par image en 1440p sur un GPU réel. Les GPU faibles montrent à la place une image vectorielle fixe (`hooks/scene.ts`), de même que Réduire les animations. Le shader connaît le mode clair ou sombre de l'app en lisant un coin de cette image, dont le fond suit le mode.
-
-L'app ne transmet à un shader de thème que huit nombres, tous déjà utilisés ; un texte personnalisé passe donc par l'image fixe, sous forme d'une rangée de petites cases colorées sous la zone de saisie que le shader relit (d'abord cinq cases grises, pour que le shader lise les niveaux tels que l'app lui transmet l'image, puis un code par caractère, cinq niveaux de rouge, de vert et de bleu). Ces cases ne se voient que là où l'image fixe s'affiche, sous le verre. Le texte par défaut n'en envoie aucune. Les apps mobiles Claude n'installent pas de plugins.
+`hooks/moebius-shader.ts` est écrit dans le langage de shader de l'app et vérifié par `claude plugin validate`. À chaque image, un petit buffer pose les 257 sections du ruban (les deux bords et la normale), avec la demi-torsion et la déformation du moment ; le ruban est ensuite rastérisé en 256 segments de triangles, le brin du dessous d'abord, celui qui passe dessus en dernier, avec des ombres douces au sol et sur le brin inférieur. Le lettrage est une police de traits convertie en champ de distance dans un buffer, recalculé seulement quand il change ; le chat est redessiné à chaque image pour pouvoir bouger. Le validateur le classe *runs on any GPU* ; son pire cas est d'environ 9 ms par image sur un GPU rapide, et le prototype a mesuré 1,4 ms par image en 1440p sur un GPU réel. Les GPU faibles montrent à la place une image vectorielle fixe (`hooks/scene.ts`), de même que Réduire les animations. Le shader connaît le mode clair ou sombre de l'app en lisant un coin de cette image, dont le fond suit le mode. Les apps mobiles Claude n'installent pas de plugins.
 
 `hooks/register.tsx` construit le thème avec `makeColors`, mesure le contexte face au seuil de relance, répond à `/desktop-moebius`, et garde l'heure de la dernière requête par session, ainsi que les réglages de la commande, dans le stockage propre au mod (`$.store`). Il lit la date de modification du transcript de session (jamais son contenu), et ne fait aucun appel réseau, ne lance aucun processus, n'écrit aucun fichier.
 
-`tools/moebius-preview.html` est une copie WebGL2 du shader pour les rendus hors de l'app (`?text=`, `?bg=`, `?def=`, `?tex=`, `?light=1`…) : `moebius-shoot.ps1` capture une image dans Edge sans tête, `make-docs.ps1` et `mockups.ps1` rendent les images ci-dessus via `mockup.html` et `tile.py`, `make-gif.ps1` l'animation, `make-web.ps1` construit `web-version/index.html`. `gen-font.mjs` écrit les tables du lettrage dans le shader et dans l'aperçu ; `gen-tables.mjs` la longueur d'arc du ruban.
+`tools/moebius-preview.html` est une copie WebGL2 du shader pour les rendus hors de l'app (`?bg=`, `?def=`, `?tex=`, `?light=1`…) : `moebius-shoot.ps1` capture une image dans Edge sans tête, `make-docs.ps1` et `mockups.ps1` rendent les images ci-dessus via `mockup.html` et `tile.py`, `make-gif.ps1` l'animation, `make-web.ps1` construit `web-version/index.html`. `gen-font.mjs` écrit les tables du lettrage dans le shader et dans l'aperçu ; `gen-tables.mjs` la longueur d'arc du ruban.
 
 ## Crédits et licence
 
