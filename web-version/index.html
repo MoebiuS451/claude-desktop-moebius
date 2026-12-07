@@ -488,6 +488,9 @@ vec3 shade(Hit h, vec2 fc, out float occl){
     float bt, bc;
     float tt = decalAt(h, u, decal.x, decal.y, textB, textT, bt);
     float tc = decalAt(h, u, decal.z, decal.w, 0.78, catT, bc);
+    // under the cat a soft oval, no edge across the band (as the shader's boxC)
+    float dcat = u - decal.z; dcat -= floor(dcat + 0.5);
+    bc = smoothstep(1.4, 0.4, length(vec2(dcat / decal.w, h.s / 0.78 * 0.9)));
     float under = max(bt, bc);
     if (under > 0.0) {
       vec2 q = vec2(u2 * 60.0 - time * 0.5, s2 * 5.0);

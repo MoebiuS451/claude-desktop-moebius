@@ -141,7 +141,9 @@ export const register: Register = (on, options) => {
     typeof key === 'string' ? (table[key] ?? fallback) : fallback
 
   // The settings, overridden by /desktop-moebius (kept in the store across sessions):
-  // a mod loaded for a session has no settings page.
+  // a mod loaded for a session has no settings page. The latest change wins: `seen`
+  // holds the dialog's value when the command overrode it, and an override whose
+  // dialog value has changed since is dropped.
   const CHOICES: Record<string, readonly string[]> = {
     mode: ['auto', 'dark', 'light'],
     night: Object.keys(NIGHT_IDX),
@@ -162,6 +164,8 @@ export const register: Register = (on, options) => {
     word: WORDS,
   }
   let tune: Record<string, string> = {}
+  let seen: Record<string, string> = {}
+  const dialog = (k: string) => String(options[k] ?? '')
   let coldForce: number | undefined
   let fillForce: number | undefined
   const opt = (k: string): unknown => tune[k] ?? options[k]
@@ -368,7 +372,13 @@ export const register: Register = (on, options) => {
       project = (await $.session.root()).split(/[\\/]/).filter(Boolean).pop() ?? ''
       const saved = await $.store.get('tune')
       if (saved && typeof saved === 'object') {
-        tune = saved as Record<string, string>
+        const known = await $.store.get('seen')
+        const was = known && typeof known === 'object' ? (known as Record<string, string>) : {}
+        const kept = Object.entries(saved as Record<string, string>).filter(([k]) => was[k] === undefined || was[k] === dialog(k))
+        tune = Object.fromEntries(kept)
+        seen = Object.fromEntries(kept.map(([k]) => [k, dialog(k)]))
+        await $.store.set('tune', tune)
+        await $.store.set('seen', seen)
         rebuild()
       }
       await $.command.register({ name: 'desktop-moebius', description: 'Desktop Moebius: change the band and palettes now. /desktop-moebius <setting> <value>, /desktop-moebius reset; with nothing, lists them.' })
@@ -454,12 +464,14 @@ export const register: Register = (on, options) => {
         tune = rest
       } else if (textOk(raw)) {
         tune = { ...tune, text: raw }
+        seen = { ...seen, text: dialog('text') }
       } else {
         const bad = [...new Set([...raw].filter(ch => !CHARS.includes(ch)))].join(' ')
         return { text: `The text takes 1 to ${TEXT_MAX} characters among letters, figures, space and ${CHARS.slice(63)}; got "${raw}"${bad ? ` (not available: ${bad})` : ` (${[...raw].length} characters)`}. /desktop-moebius text default goes back to ${DEFAULT_TEXT}.` }
       }
       try {
         await $.store.set('tune', tune)
+        await $.store.set('seen', seen)
       } catch (error) {
         $.ui.log(String(error))
       }
@@ -482,6 +494,7 @@ export const register: Register = (on, options) => {
       text = `Desktop Moebius settings (/desktop-moebius <setting> <value>, /desktop-moebius reset):\n${show()}`
     } else if (key === 'reset') {
       tune = {}
+      seen = {}
       coldForce = undefined
       fillForce = undefined
       phaseForce = undefined
@@ -539,6 +552,7 @@ export const register: Register = (on, options) => {
       }
     } else if (CHOICES[key]?.includes(value)) {
       tune = { ...tune, [key]: value }
+      seen = { ...seen, [key]: dialog(key) }
       text = `${key}: ${value}.`
     } else {
       return { text: `Unknown: ${key} ${value}. ${key in CHOICES ? `Values: ${CHOICES[key]?.join(', ')}.` : `Settings: ${Object.keys(CHOICES).join(', ')}, text, cold, fill, think, reset.`}` }
@@ -546,6 +560,7 @@ export const register: Register = (on, options) => {
     rebuild()
     try {
       await $.store.set('tune', tune)
+      await $.store.set('seen', seen)
       await $.theme.set(look)
     } catch (error) {
       $.ui.log(String(error))

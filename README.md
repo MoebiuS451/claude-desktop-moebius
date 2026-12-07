@@ -2,7 +2,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Open Source](https://img.shields.io/badge/Open%20Source-yes-brightgreen.svg)](https://github.com/MoebiuS451/claude-desktop-moebius)
 [![Claude Code mod](https://img.shields.io/badge/Claude%20Code-mod-d97757.svg)](https://code.claude.com/docs/en/plugins)
-[![Version](https://img.shields.io/badge/version-0.1.6-blue.svg)](.claude-plugin/plugin.json)
+[![Version](https://img.shields.io/badge/version-0.1.7-blue.svg)](.claude-plugin/plugin.json)
 [![Claude desktop](https://img.shields.io/badge/app-Claude%20desktop-555.svg)](#install)
 [![Light + dark](https://img.shields.io/badge/theme-light%20%2B%20dark-8a6d3b.svg)](#light-and-dark)
 
@@ -47,9 +47,9 @@ Deformations, textures and camera, without the app:
 
 ![Eight renders of the band: deform none, lobe, swell and fold; texture film, bands and engraving; camera drift](docs/rings.png)
 
-The word on the band, set with `text` (long words are set smaller so they stay on their lobe):
+The word on the band, set with `text` (long words are set smaller so they stay on their lobe), or a live figure chosen with `word`:
 
-![The band with MoebiuS, Claude Code and Noël à Paris on its left lobe, the last one in light mode](docs/texts.png)
+![The band with, on its left lobe, MoebiuS, Claude Code and Noël à Paris, then the live figures: context 142K, model Opus 5.5, time 14:32](docs/texts.png)
 
 ## Install
 
@@ -119,7 +119,7 @@ claude plugin uninstall desktop-moebius@moebius451
 Two ways to change them:
 
 1. **The settings dialog.** Desktop app: click **+** next to the prompt box, **Plugins**, then **desktop-moebius** and its settings; save, then start a new thread. Terminal session: `/plugin`, **Installed**, **desktop-moebius**, **Configure**. From a shell: `claude plugin configure desktop-moebius@moebius451`. These are kept by Claude Code and apply to every new thread.
-2. **The command, live.** In any thread, `/desktop-moebius` lists the settings, their current values and the thread's context; `/desktop-moebius <setting> <value>` changes one at once, for example `/desktop-moebius night copper`, `/desktop-moebius background mist`, `/desktop-moebius text Claude Code`. The change is kept by the mod across threads and overrides the dialog until `/desktop-moebius reset`. Previews for the thread only: `/desktop-moebius cold on` (the cold cache), `/desktop-moebius fill 1.2` (the gauge past the threshold), `/desktop-moebius think demo` (a 32 s turn: thinking, tool calls at 6, 10 and 16 s, writing); `auto` goes back to live.
+2. **The command, live.** In any thread, `/desktop-moebius` lists the settings, their current values and the thread's context; `/desktop-moebius <setting> <value>` changes one at once, for example `/desktop-moebius night copper`, `/desktop-moebius background mist`, `/desktop-moebius text Claude Code`. The change is kept by the mod across threads; the latest change wins: saving another value for that setting in the dialog takes over again, and `/desktop-moebius reset` drops every command change. Previews for the thread only: `/desktop-moebius cold on` (the cold cache), `/desktop-moebius fill 1.2` (the gauge past the threshold), `/desktop-moebius think demo` (a 32 s turn: thinking, tool calls at 6, 10 and 16 s, writing); `auto` goes back to live.
 
 | Setting (command name) | Values (default in bold) | What it does |
 | :-- | :-- | :-- |

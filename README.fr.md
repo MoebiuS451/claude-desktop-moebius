@@ -2,7 +2,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Open Source](https://img.shields.io/badge/Open%20Source-yes-brightgreen.svg)](https://github.com/MoebiuS451/claude-desktop-moebius)
 [![Claude Code mod](https://img.shields.io/badge/Claude%20Code-mod-d97757.svg)](https://code.claude.com/docs/en/plugins)
-[![Version](https://img.shields.io/badge/version-0.1.6-blue.svg)](.claude-plugin/plugin.json)
+[![Version](https://img.shields.io/badge/version-0.1.7-blue.svg)](.claude-plugin/plugin.json)
 [![Claude desktop](https://img.shields.io/badge/app-Claude%20desktop-555.svg)](#installation)
 [![Clair + sombre](https://img.shields.io/badge/th%C3%A8me-clair%20%2B%20sombre-8a6d3b.svg)](#clair-et-sombre)
 
@@ -49,7 +49,7 @@ Déformations, textures et caméra, sans l'app :
 
 Le mot sur le ruban, réglé par `text` (un mot long est composé plus petit pour rester sur son lobe) :
 
-![Le ruban avec MoebiuS, Claude Code et Noël à Paris sur le lobe gauche, le dernier en mode clair](docs/texts.png)
+![Le ruban avec, sur le lobe gauche, MoebiuS, Claude Code et Noël à Paris, puis les valeurs en direct : contexte 142K, modèle Opus 5.5, heure 14:32](docs/texts.png)
 
 ## Installation
 
@@ -119,7 +119,7 @@ claude plugin uninstall desktop-moebius@moebius451
 Deux façons de les changer :
 
 1. **La fenêtre de réglages.** App desktop : cliquer sur **+** à côté de la zone de saisie, **Plugins**, puis **desktop-moebius** et ses réglages ; enregistrer, puis ouvrir un nouveau fil. Session en terminal : `/plugin`, **Installed**, **desktop-moebius**, **Configure**. Depuis un shell : `claude plugin configure desktop-moebius@moebius451`. Claude Code les conserve et les applique à chaque nouveau fil.
-2. **La commande, en direct.** Dans n'importe quel fil, `/desktop-moebius` liste les réglages, leurs valeurs et le contexte du fil ; `/desktop-moebius <réglage> <valeur>` en change un aussitôt, par exemple `/desktop-moebius night copper`, `/desktop-moebius background mist`, `/desktop-moebius text Claude Code`. Le mod garde le changement d'un fil à l'autre, et il prime sur la fenêtre de réglages jusqu'à `/desktop-moebius reset`. Aperçus valables pour le fil seulement : `/desktop-moebius cold on` (le cache froid), `/desktop-moebius fill 1.2` (la jauge au-delà du seuil), `/desktop-moebius think demo` (un tour de 32 s : réflexion, appels d'outils à 6, 10 et 16 s, écriture) ; `auto` revient au direct.
+2. **La commande, en direct.** Dans n'importe quel fil, `/desktop-moebius` liste les réglages, leurs valeurs et le contexte du fil ; `/desktop-moebius <réglage> <valeur>` en change un aussitôt, par exemple `/desktop-moebius night copper`, `/desktop-moebius background mist`, `/desktop-moebius text Claude Code`. Le mod garde le changement d'un fil à l'autre ; le dernier changement l'emporte : enregistrer une autre valeur de ce réglage dans la fenêtre de réglages reprend la main, et `/desktop-moebius reset` efface tous les changements faits par la commande. Aperçus valables pour le fil seulement : `/desktop-moebius cold on` (le cache froid), `/desktop-moebius fill 1.2` (la jauge au-delà du seuil), `/desktop-moebius think demo` (un tour de 32 s : réflexion, appels d'outils à 6, 10 et 16 s, écriture) ; `auto` revient au direct.
 
 | Réglage (nom dans la commande) | Valeurs (défaut en gras) | Effet |
 | :-- | :-- | :-- |
