@@ -474,6 +474,10 @@ function debugPanel(q: V2): V4 {
   const inB = step(0.78, q.y)
   let col = vec3(inC > 0.5 ? vec3(mix(c, vec3(1, 0, 0), ring0)) : inA > 0.5 ? vec3(mix(c, vec3(0.5), mark)) : inB > 0.5 ? bars : vec3(0.06))
   col = vec3(inC > 0.5 ? vec3(mix(col, vec3(0, 1, 0), ring1)) : col)
+  // over the top of the picture, the lettering as laid in its atlas (ink on paper)
+  const atl = TEXT_ATLAS.sample(vec2(tu.x, tu.y / 0.4)).r / 4
+  const inkA = smoothstep(TEXT_W + 0.02, TEXT_W - 0.02, atl)
+  col = vec3(inC > 0.5 && tu.y < 0.4 ? vec3(mix(vec3(0.95), vec3(0.1), inkA)) : col)
   col = vec3(frame > 0.5 ? vec3(1 - ok, ok, 0) : col)
   return vec4(col, inP)
 }
@@ -763,4 +767,4 @@ const final = picture(p => {
   return vec4(vec3(clamp(col, 0, 1) + dith), 1)
 })
 
-export default shader({ fps: 30, passes: [state, geo, DIR, DEC, DBG, TEXT_ATLAS, CAT_ATLAS, MIST, band, ground, lower, cast, upper, final] })
+export default shader({ fps: 30, passes: [state, geo, DIR, DEC, TEXT_ATLAS, DBG, CAT_ATLAS, MIST, band, ground, lower, cast, upper, final] })
