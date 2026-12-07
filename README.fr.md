@@ -49,14 +49,16 @@ Déformations, textures et caméra, sans l'app :
 
 ## Installation
 
-Prérequis : Claude Code 2.1.335 ou plus récent (la version sur laquelle il a été construit et vérifié), par l'app Claude desktop ou la CLI, et un GPU qui joue les shaders de thème. Le dépôt est public : aucun compte GitHub n'est nécessaire. Le plugin s'appelle `desktop-moebius` ; son marketplace est ce dépôt.
+Prérequis : Claude Code 2.1.335 ou plus récent (la version sur laquelle il a été construit et vérifié), par l'app Claude desktop ou la CLI, et un GPU qui joue les shaders de thème. Le dépôt est public : aucun compte GitHub n'est nécessaire. Le plugin s'appelle `desktop-moebius` ; il figure, avec les autres thèmes Desktop, dans le marketplace `moebius451`, `MoebiuS451/claude-plugins`.
+
+Déjà installé depuis le marketplace propre à ce dépôt (`desktop-moebius@desktop-moebius`) ? Il continue de marcher et de se mettre à jour ; pour passer à `moebius451`, le désinstaller, puis l'installer comme ci-dessous (les réglages suivent le nom du plugin).
 
 ### Dans l'app Claude desktop (onglet Code)
 
 `/plugin` ne s'exécute pas dans la zone de saisie de l'app : installer par les menus.
 
 1. Cliquer sur **+** à côté de la zone de saisie, puis **Plugins**.
-2. Choisir **Add marketplace** et saisir `MoebiuS451/claude-desktop-moebius`.
+2. Choisir **Add marketplace** et saisir `MoebiuS451/claude-plugins`.
 3. Choisir **Add plugin**, puis **desktop-moebius**, et accepter la portée utilisateur.
 4. Quitter complètement l'app (y compris son icône de la zone de notification) et la rouvrir : chaque fil garde la version du plugin avec laquelle il a démarré.
 
@@ -65,13 +67,13 @@ Prérequis : Claude Code 2.1.335 ou plus récent (la version sur laquelle il a �
 1. Ajouter le marketplace :
 
 ```
-claude plugin marketplace add MoebiuS451/claude-desktop-moebius
+claude plugin marketplace add MoebiuS451/claude-plugins
 ```
 
 2. Installer le plugin (portée utilisateur) :
 
 ```
-claude plugin install desktop-moebius@desktop-moebius
+claude plugin install desktop-moebius@moebius451
 ```
 
 3. Vérifier :
@@ -80,24 +82,24 @@ claude plugin install desktop-moebius@desktop-moebius
 claude plugin list
 ```
 
-Attendu : `desktop-moebius@desktop-moebius`, `Scope: user`, `Status: enabled`.
+Attendu : `desktop-moebius@moebius451`, `Scope: user`, `Status: enabled`.
 
 4. Quitter complètement l'app Claude et la rouvrir, ou ouvrir une nouvelle session de terminal.
 
 Installé en portée utilisateur depuis un terminal, le mod se charge aussi dans les fils de l'app desktop.
 
-**Dans une session Claude Code en terminal**, la même chose en une ligne : `/plugin install desktop-moebius --marketplace MoebiuS451/claude-desktop-moebius`. Avec les deux commandes `/plugin` (`/plugin marketplace add …`, puis `/plugin install …`), les envoyer **une par une** : attendre la fin de la première (répondre `y` à *Add marketplace?*) ; collées ensemble, la seconde ligne n'est pas exécutée.
+**Dans une session Claude Code en terminal**, la même chose en une ligne : `/plugin install desktop-moebius --marketplace MoebiuS451/claude-plugins`. Avec les deux commandes `/plugin` (`/plugin marketplace add …`, puis `/plugin install …`), les envoyer **une par une** : attendre la fin de la première (répondre `y` à *Add marketplace?*) ; collées ensemble, la seconde ligne n'est pas exécutée.
 
 Un seul mod de fond à la fois : désactiver tout autre thème de fond.
 
 ### Mise à jour
 
 ```
-claude plugin marketplace update desktop-moebius
+claude plugin marketplace update moebius451
 ```
 
 ```
-claude plugin update desktop-moebius@desktop-moebius
+claude plugin update desktop-moebius@moebius451
 ```
 
 Puis redémarrer l'app. Le bouton **Update** de la page du plugin dans l'app desktop compare avec la copie locale du marketplace, pas avec GitHub : il reste grisé tant que la première commande ci-dessus n'a pas tourné.
@@ -105,14 +107,14 @@ Puis redémarrer l'app. Le bouton **Update** de la page du plugin dans l'app des
 ### Désinstallation
 
 ```
-claude plugin uninstall desktop-moebius@desktop-moebius
+claude plugin uninstall desktop-moebius@moebius451
 ```
 
 ## Réglages
 
 Deux façons de les changer :
 
-1. **La fenêtre de réglages.** App desktop : cliquer sur **+** à côté de la zone de saisie, **Plugins**, puis **desktop-moebius** et ses réglages ; enregistrer, puis ouvrir un nouveau fil. Session en terminal : `/plugin`, **Installed**, **desktop-moebius**, **Configure**. Depuis un shell : `claude plugin configure desktop-moebius@desktop-moebius`. Claude Code les conserve et les applique à chaque nouveau fil.
+1. **La fenêtre de réglages.** App desktop : cliquer sur **+** à côté de la zone de saisie, **Plugins**, puis **desktop-moebius** et ses réglages ; enregistrer, puis ouvrir un nouveau fil. Session en terminal : `/plugin`, **Installed**, **desktop-moebius**, **Configure**. Depuis un shell : `claude plugin configure desktop-moebius@moebius451`. Claude Code les conserve et les applique à chaque nouveau fil.
 2. **La commande, en direct.** Dans n'importe quel fil, `/desktop-moebius` liste les réglages, leurs valeurs et le contexte du fil ; `/desktop-moebius <réglage> <valeur>` en change un aussitôt, par exemple `/desktop-moebius night copper`, `/desktop-moebius background mist`. Le mod garde le changement d'un fil à l'autre, et il prime sur la fenêtre de réglages jusqu'à `/desktop-moebius reset`. Aperçus valables pour le fil seulement : `/desktop-moebius cold on` (le cache froid), `/desktop-moebius fill 1.2` (la jauge au-delà du seuil), `/desktop-moebius think demo` (un tour de 32 s : réflexion, appels d'outils à 6, 10 et 16 s, écriture) ; `auto` revient au direct.
 
 | Réglage (nom dans la commande) | Valeurs (défaut en gras) | Effet |

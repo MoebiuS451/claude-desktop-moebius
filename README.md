@@ -49,14 +49,16 @@ Deformations, textures and camera, without the app:
 
 ## Install
 
-Requirements: Claude Code 2.1.335 or later (the version it was built and checked with), through the Claude desktop app or the CLI, and a GPU that plays theme shaders. The repository is public: no GitHub account is needed. The plugin is named `desktop-moebius`; its marketplace is this repository.
+Requirements: Claude Code 2.1.335 or later (the version it was built and checked with), through the Claude desktop app or the CLI, and a GPU that plays theme shaders. The repository is public: no GitHub account is needed. The plugin is named `desktop-moebius`; it is listed, with the other Desktop themes, in the `moebius451` marketplace, `MoebiuS451/claude-plugins`.
+
+Already installed from this repository's own marketplace (`desktop-moebius@desktop-moebius`)? It keeps working and updating; to move to `moebius451`, uninstall it, then install as below (your settings are kept by the plugin's name).
 
 ### In the Claude desktop app (Code tab)
 
 `/plugin` does not run in the desktop app's prompt box: install through the app's menus.
 
 1. Click **+** next to the prompt box, then **Plugins**.
-2. Choose **Add marketplace** and enter `MoebiuS451/claude-desktop-moebius`.
+2. Choose **Add marketplace** and enter `MoebiuS451/claude-plugins`.
 3. Choose **Add plugin**, then **desktop-moebius**, and accept the user scope.
 4. Quit the app completely (including its notification-area icon) and reopen it: each thread keeps the plugin version it started with.
 
@@ -65,13 +67,13 @@ Requirements: Claude Code 2.1.335 or later (the version it was built and checked
 1. Add the marketplace:
 
 ```
-claude plugin marketplace add MoebiuS451/claude-desktop-moebius
+claude plugin marketplace add MoebiuS451/claude-plugins
 ```
 
 2. Install the plugin (user scope):
 
 ```
-claude plugin install desktop-moebius@desktop-moebius
+claude plugin install desktop-moebius@moebius451
 ```
 
 3. Check:
@@ -80,24 +82,24 @@ claude plugin install desktop-moebius@desktop-moebius
 claude plugin list
 ```
 
-Expected: `desktop-moebius@desktop-moebius`, `Scope: user`, `Status: enabled`.
+Expected: `desktop-moebius@moebius451`, `Scope: user`, `Status: enabled`.
 
 4. Quit the Claude app completely and reopen it, or start a new terminal session.
 
 Installed at the user scope from a terminal, the mod also loads in the desktop app's threads.
 
-**Inside a Claude Code terminal session**, the same in one line: `/plugin install desktop-moebius --marketplace MoebiuS451/claude-desktop-moebius`. If you use the two `/plugin` commands instead (`/plugin marketplace add …`, then `/plugin install …`), send them **one at a time**: wait for the first to finish (answer `y` to *Add marketplace?*); pasted together, the second line is not run.
+**Inside a Claude Code terminal session**, the same in one line: `/plugin install desktop-moebius --marketplace MoebiuS451/claude-plugins`. If you use the two `/plugin` commands instead (`/plugin marketplace add …`, then `/plugin install …`), send them **one at a time**: wait for the first to finish (answer `y` to *Add marketplace?*); pasted together, the second line is not run.
 
 Use one background mod at a time: turn off any other background theme.
 
 ### Update
 
 ```
-claude plugin marketplace update desktop-moebius
+claude plugin marketplace update moebius451
 ```
 
 ```
-claude plugin update desktop-moebius@desktop-moebius
+claude plugin update desktop-moebius@moebius451
 ```
 
 Then restart the app. The **Update** button on the plugin's page in the desktop app compares with the local copy of the marketplace, not with GitHub: it stays greyed out until the first command above has run.
@@ -105,14 +107,14 @@ Then restart the app. The **Update** button on the plugin's page in the desktop 
 ### Uninstall
 
 ```
-claude plugin uninstall desktop-moebius@desktop-moebius
+claude plugin uninstall desktop-moebius@moebius451
 ```
 
 ## Settings
 
 Two ways to change them:
 
-1. **The settings dialog.** Desktop app: click **+** next to the prompt box, **Plugins**, then **desktop-moebius** and its settings; save, then start a new thread. Terminal session: `/plugin`, **Installed**, **desktop-moebius**, **Configure**. From a shell: `claude plugin configure desktop-moebius@desktop-moebius`. These are kept by Claude Code and apply to every new thread.
+1. **The settings dialog.** Desktop app: click **+** next to the prompt box, **Plugins**, then **desktop-moebius** and its settings; save, then start a new thread. Terminal session: `/plugin`, **Installed**, **desktop-moebius**, **Configure**. From a shell: `claude plugin configure desktop-moebius@moebius451`. These are kept by Claude Code and apply to every new thread.
 2. **The command, live.** In any thread, `/desktop-moebius` lists the settings, their current values and the thread's context; `/desktop-moebius <setting> <value>` changes one at once, for example `/desktop-moebius night copper`, `/desktop-moebius background mist`. The change is kept by the mod across threads and overrides the dialog until `/desktop-moebius reset`. Previews for the thread only: `/desktop-moebius cold on` (the cold cache), `/desktop-moebius fill 1.2` (the gauge past the threshold), `/desktop-moebius think demo` (a 32 s turn: thinking, tool calls at 6, 10 and 16 s, writing); `auto` goes back to live.
 
 | Setting (command name) | Values (default in bold) | What it does |
