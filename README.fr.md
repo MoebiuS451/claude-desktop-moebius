@@ -2,7 +2,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Open Source](https://img.shields.io/badge/Open%20Source-yes-brightgreen.svg)](https://github.com/MoebiuS451/claude-desktop-moebius)
 [![Claude Code mod](https://img.shields.io/badge/Claude%20Code-mod-d97757.svg)](https://code.claude.com/docs/en/plugins)
-[![Version](https://img.shields.io/badge/version-0.1.5-blue.svg)](.claude-plugin/plugin.json)
+[![Version](https://img.shields.io/badge/version-0.1.6-blue.svg)](.claude-plugin/plugin.json)
 [![Claude desktop](https://img.shields.io/badge/app-Claude%20desktop-555.svg)](#installation)
 [![Clair + sombre](https://img.shields.io/badge/th%C3%A8me-clair%20%2B%20sombre-8a6d3b.svg)](#clair-et-sombre)
 
@@ -23,7 +23,7 @@ Meilleure qualité, même vue (5,6 Mo) : [docs/moebius-hq.gif](docs/moebius-hq.g
 - **Un vrai ruban de Möbius.** Une face, un bord : un ruban pâle tracé sur la lemniscate de Bernoulli, avec une seule demi-torsion concentrée en un point, qui fait le tour de la boucle (un tour en 24 s environ). Au croisement, un brin passe sur l'autre et y porte son ombre.
 - **Un ruban qui répond à la caméra.** La caméra se balance comme un pendule et le ruban change avec elle : le lobe côté caméra enfle (`lobe`), une houle de largeur le parcourt (`swell`), ou les lobes se replient (`fold`).
 - **Des textures mouvantes.** Un film irisé glisse le long du ruban (`film`), ou des bandes de couleur douces, ou une gravure fine. Sous le mot et sous le chat ondulent des caustiques teintées.
-- **Un mot et un chat.** *MoebiuS* sur le lobe gauche, en lettrage géométrique gras, et le chat d'[usage-cadence](https://github.com/MoebiuS451/claude-usage-cadence) sur le droit, qui rebondit, remue une oreille et frémit des moustaches. Tous deux sont retournés pour ne jamais se lire en miroir ni à l'envers, quelle que soit la face tournée vers vous. Le mot se change (`text`, voir [Réglages](#réglages)).
+- **Un mot et un chat.** *MoebiuS* sur le lobe gauche, en lettrage géométrique gras, et le chat d'[usage-cadence](https://github.com/MoebiuS451/claude-usage-cadence) sur le droit, qui rebondit, remue une oreille et frémit des moustaches. Tous deux sont retournés pour ne jamais se lire en miroir ni à l'envers, quelle que soit la face tournée vers vous. Le mot se change (`text`), ou affiche une valeur en direct : le contexte, le modèle, le projet, l'heure ou la date (`word`, voir [Réglages](#réglages)).
 - **Un fond vivant.** Les ovales de Cassini, la famille de courbes de l'infini, s'écoulent derrière le ruban ; ou une brume colorée lente, une poussière qui dérive, un dégradé uni.
 - **La jauge de contexte.** Une lumière fait une fois le tour de la boucle depuis le croisement à mesure que le contexte du fil se remplit : un tour = le seuil de relance (Opus ~250K, Sonnet ~200K jetons, Haiku 70 % de la fenêtre). Au-delà, un second tour plus chaud démarre par-dessus et respire. `/desktop-moebius` sans argument donne le contexte réel, en milliers de jetons.
 - **Cache froid.** Après une heure sans requête (la durée de vie du cache de prompt), le ruban se désature et se givre, ses bords glacés, presque immobile ; le chat s'endort et trois Z montent. La requête suivante le ranime.
@@ -140,6 +140,7 @@ Deux façons de les changer :
 | Claude au travail (`thinking`) | **on**, off | Torsion et film plus rapides pendant que Claude travaille, une impulsion à chaque appel d'outil. |
 | Lettrage (`lettering`) | **on**, off | Le mot et le chat sur le ruban. |
 | Texte (`text`) | **MoebiuS** | Le mot du lobe gauche : 1 à 16 caractères parmi les lettres, les chiffres, l'espace, `- _ . , ! ? ' : ( ) / +` et les accents `é è ê ë à â ç î ï ô ù û ü É È Ê À Ç` ; casse conservée, guillemets autour retirés. Au-delà de neuf lettres environ, il est composé plus petit. `/desktop-moebius text default` revient à MoebiuS. |
+| Mot affiché (`word`) | **text**, context, model, project, time, date | Ce que montre le lobe gauche : le réglage `text`, ou une valeur en direct : le contexte du fil en milliers de jetons (`142K`), le modèle (`Opus 5.5`), le nom du dossier du projet, l'heure (`14:32`), la date (`07/12/2026`). Les caractères absents de la police sont omis, 16 au plus. |
 
 Dans la fenêtre de réglages, les quatre interrupteurs sont des cases à cocher ; dans la commande, ils prennent `on` ou `off`.
 

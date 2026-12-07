@@ -2,7 +2,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Open Source](https://img.shields.io/badge/Open%20Source-yes-brightgreen.svg)](https://github.com/MoebiuS451/claude-desktop-moebius)
 [![Claude Code mod](https://img.shields.io/badge/Claude%20Code-mod-d97757.svg)](https://code.claude.com/docs/en/plugins)
-[![Version](https://img.shields.io/badge/version-0.1.5-blue.svg)](.claude-plugin/plugin.json)
+[![Version](https://img.shields.io/badge/version-0.1.6-blue.svg)](.claude-plugin/plugin.json)
 [![Claude desktop](https://img.shields.io/badge/app-Claude%20desktop-555.svg)](#install)
 [![Light + dark](https://img.shields.io/badge/theme-light%20%2B%20dark-8a6d3b.svg)](#light-and-dark)
 
@@ -23,7 +23,7 @@ Higher quality, same view (5.6 MB): [docs/moebius-hq.gif](docs/moebius-hq.gif)
 - **A true Möbius band.** One side, one edge: a pale band laid out as Bernoulli's lemniscate, with a single half-twist gathered in one place and travelling round the loop (one turn in about 24 s). At the crossing one strand passes over the other and casts its shadow on it.
 - **A band that answers the camera.** The camera sways like a pendulum and the band changes with it: the lobe on the camera's side swells (`lobe`), a wave of width runs along it (`swell`), or the lobes fold away (`fold`).
 - **Moving textures.** An iridescent film glides along the band (`film`), or soft coloured bands, or a fine engraving. Under the word and under the cat, tinted caustics ripple.
-- **A word and a cat.** *MoebiuS* on the left lobe, in a bold geometric lettering, and the cat of [usage-cadence](https://github.com/MoebiuS451/claude-usage-cadence) on the right one, bobbing, flicking an ear, twitching its whiskers. Both are turned so they never read mirrored nor upside down, whichever side of the band faces you. The word can be changed (`text`, see [Settings](#settings)).
+- **A word and a cat.** *MoebiuS* on the left lobe, in a bold geometric lettering, and the cat of [usage-cadence](https://github.com/MoebiuS451/claude-usage-cadence) on the right one, bobbing, flicking an ear, twitching its whiskers. Both are turned so they never read mirrored nor upside down, whichever side of the band faces you. The word can be changed (`text`), or show a live figure: the context, the model, the project, the time or the date (`word`, see [Settings](#settings)).
 - **A living background.** Cassini ovals, the infinity's own family of curves, flow outward behind the band; or a slow coloured mist, drifting dust, a plain gradient.
 - **The context gauge.** Light runs once round the loop from the crossing as the thread's context fills: one loop is the relaunch threshold (Opus ~250K, Sonnet ~200K tokens, Haiku 70% of the window). Past it a second, warmer run starts over the first and breathes. `/desktop-moebius` with no argument reports the real context, in thousands of tokens.
 - **Cold cache.** After an hour without a request (the prompt cache's lifetime) the band is desaturated and frosted, its edges glazed, almost still; the cat falls asleep and three Zs rise. The next request brings it back.
@@ -140,6 +140,7 @@ Two ways to change them:
 | Claude at work (`thinking`) | **on**, off | The faster twist and flow while Claude works, a pulse at each tool call. |
 | Lettering (`lettering`) | **on**, off | The word and the cat on the band. |
 | Text (`text`) | **MoebiuS** | The word on the left lobe: 1 to 16 characters among letters, figures, space, `- _ . , ! ? ' : ( ) / +` and the French accents `é è ê ë à â ç î ï ô ù û ü É È Ê À Ç`; case kept, quotes round it taken off. Past about nine letters it is set smaller. `/desktop-moebius text default` goes back to MoebiuS. |
+| Word shown (`word`) | **text**, context, model, project, time, date | What the left lobe shows: the `text` setting, or a live figure: the thread's context in thousands of tokens (`142K`), the model (`Opus 5.5`), the project folder's name, the time (`14:32`), the date (`07/12/2026`). Characters the font lacks are left out, 16 at most. |
 
 In the dialog the four switches are check boxes; in the command they take `on` or `off`.
 

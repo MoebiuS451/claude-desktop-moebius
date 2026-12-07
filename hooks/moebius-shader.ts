@@ -579,7 +579,8 @@ function paint(s: Spot): V4 {
   const glyphT = smoothstep(TEXT_W + aaT, TEXT_W - aaT, dT) * inT
   const glyphC = smoothstep(0.04 + aaC, 0.04 - aaC, dC) * inC
   const boxT = smoothstep(th + 0.5, th + 0.1, abs(pt.x - th)) * smoothstep(1.0, 0.7, abs(pt.y - 0.5))
-  const boxC = smoothstep(1.0, 0.75, abs(pc.x - 0.615)) * smoothstep(1.0, 0.7, abs(pc.y - 0.5))
+  // under the cat a soft oval, no edge across the band
+  const boxC = smoothstep(1.1, 0.3, length(vec2(pc.x - 0.615, (pc.y - 0.5) * 0.8)))
   const decals = pick(v.flags, 32)
   const under = max(boxT, boxC) * decals
   const qx = u2 * 60 - clocks.y * 0.5

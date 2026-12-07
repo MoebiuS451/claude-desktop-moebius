@@ -96,6 +96,18 @@ const PRESENCE: Record<string, number> = { '100': 1, '70': 0.7, '50': 0.5, '30':
 // moebius-shader.ts. The default text sends none.
 const DEFAULT_TEXT = 'MoebiuS'
 const TEXT_MAX = 16
+// What the word shows: the text setting, or a live figure (word: context, model,
+// project, time, date), kept to the characters the font has
+const WORDS = ['text', 'context', 'model', 'project', 'time', 'date']
+const fitText = (t: string) => [...t].filter(ch => CHARS.includes(ch)).slice(0, TEXT_MAX).join('').trim()
+// claude-opus-5-5 or claude-opus-5-5[1m] -> Opus 5.5; a name already shown as words stays
+function modelLabel(m: string): string {
+  const id = /^(?:claude-)?([a-z]+)-(\d+)(?:-(\d+))?/i.exec(m.replace(/\[.*\]$/, ''))
+  if (!id) return m
+  const name = (id[1] ?? '').charAt(0).toUpperCase() + (id[1] ?? '').slice(1)
+  return `${name} ${id[2]}${id[3] ? `.${id[3]}` : ''}`
+}
+const two = (n: number) => String(n).padStart(2, '0')
 const textOk = (t: string) => t.length >= 1 && [...t].length <= TEXT_MAX && [...t].every(ch => CHARS.includes(ch))
 const LEVEL = [0, 64, 128, 191, 255]
 function cell(k: number, code: number): string {
@@ -147,13 +159,37 @@ export const register: Register = (on, options) => {
     pointer: ['on', 'off'],
     thinking: ['on', 'off'],
     lettering: ['on', 'off'],
+    word: WORDS,
   }
   let tune: Record<string, string> = {}
   let coldForce: number | undefined
   let fillForce: number | undefined
   const opt = (k: string): unknown => tune[k] ?? options[k]
   const isOn = (k: string) => opt(k) !== false && opt(k) !== 'off'
+  let modelName = ''
+  let project = ''
+  const wordOf = () => (typeof opt('word') === 'string' && WORDS.includes(opt('word') as string) ? (opt('word') as string) : 'text')
+  const live = (): string => {
+    const d = new Date()
+    switch (wordOf()) {
+      case 'context':
+        return tokens === undefined ? '0K' : `${Math.round(tokens / 1000)}K`
+      case 'model':
+        return modelLabel(modelName)
+      case 'project':
+        return project
+      case 'time':
+        return `${two(d.getHours())}:${two(d.getMinutes())}`
+      case 'date':
+        return `${two(d.getDate())}/${two(d.getMonth() + 1)}/${d.getFullYear()}`
+      default:
+        return ''
+    }
+  }
   const textOf = (): string => {
+    if (wordOf() !== 'text') {
+      return fitText(live()) || DEFAULT_TEXT
+    }
     const t = opt('text')
     return typeof t === 'string' && textOk(t.trim()) ? t.trim() : DEFAULT_TEXT
   }
@@ -163,7 +199,8 @@ export const register: Register = (on, options) => {
   let tokens: number | undefined
   let at = 250_000
   const measure = async (model: () => Promise<string>, ctx: { tokens?: number; window: number }): Promise<boolean> => {
-    at = relaunchAt(await model(), ctx.window)
+    modelName = await model()
+    at = relaunchAt(modelName, ctx.window)
     tokens = ctx.tokens
     const next = ctx.tokens === undefined ? 0 : Math.min(ctx.tokens / at, 1.3)
     const moved = Math.abs(next - fill) > 0.004
@@ -171,7 +208,8 @@ export const register: Register = (on, options) => {
     return moved
   }
   on('session.measure', async ($, e, next) => {
-    if (e.changed.includes('context') && (await measure(() => $.session.model(), e.context)) && isOn('gauge')) {
+    const shown = textOf()
+    if (e.changed.includes('context') && (((await measure(() => $.session.model(), e.context)) && isOn('gauge')) || textOf() !== shown)) {
       $.ui.invalidate('ui.render')
     }
     return next(e)
@@ -327,6 +365,7 @@ export const register: Register = (on, options) => {
 
   on('session.start', async ($, e, next) => {
     try {
+      project = (await $.session.root()).split(/[\\/]/).filter(Boolean).pop() ?? ''
       const saved = await $.store.get('tune')
       if (saved && typeof saved === 'object') {
         tune = saved as Record<string, string>
@@ -372,6 +411,14 @@ export const register: Register = (on, options) => {
       }
       await check()
       $.clock.every(30_000, () => void check())
+      // the time and the date move on their own
+      let was = textOf()
+      $.clock.every(15_000, () => {
+        if (textOf() !== was) {
+          was = textOf()
+          $.ui.invalidate('ui.render')
+        }
+      })
     } catch (error) {
       $.ui.log(String(error))
     }
