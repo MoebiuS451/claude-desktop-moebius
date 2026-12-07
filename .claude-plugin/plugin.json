@@ -1,7 +1,7 @@
 {
   "name": "desktop-moebius",
-  "version": "0.1.4",
-  "description": "Desktop Moebius: a one-sided band laid out as an infinity sign behind the Claude desktop app, its half-twist travelling round the loop as the camera sways and the band leans toward it; MoebiuS on one lobe, a cat on the other, an iridescent film gliding along, Cassini ovals flowing behind. The context gauge is light running once round the loop, the cold cache frosts it, the pointer is a second light and a click sends a pulse round the infinity. Every setting can also be changed live with /desktop-moebius. Released 2026-12-06.",
+  "version": "0.1.5",
+  "description": "Desktop Moebius: a one-sided band laid out as an infinity sign behind the Claude desktop app, its half-twist travelling round the loop as the camera sways and the band leans toward it; MoebiuS on one lobe, a cat on the other, an iridescent film gliding along, Cassini ovals flowing behind. The context gauge is light running once round the loop, the cold cache frosts it, the pointer is a second light and a click sends a pulse round the infinity. Every setting can also be changed live with /desktop-moebius. Released 2026-12-07.",
   "author": {
     "name": "Olivier BERTHIER Msc"
   },
@@ -166,6 +166,12 @@
       "title": "Lettering",
       "description": "MoebiuS on the left lobe and a cat on the right one, turned so they never read mirrored.",
       "default": true
+    },
+    "text": {
+      "type": "string",
+      "title": "Text",
+      "description": "The word on the left lobe: 1 to 16 characters among letters, figures, space and - _ . , ! ? ' : ( ) / +, with é è ê ë à â ç î ï ô ù û ü É È Ê À Ç; case kept, set smaller past about nine letters. Anything else falls back to MoebiuS.",
+      "default": "MoebiuS"
     }
   }
 }

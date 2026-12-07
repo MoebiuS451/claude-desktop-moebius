@@ -180,8 +180,11 @@ const out = [
   '// FONT BEGIN (tools/gen-font.mjs)',
   `// ${CHARS.length} glyphs: first stroke, strokes (${smost} at most), advance, mark (gen-font.mjs, markOf); the width is the advance - ${GAP}`,
   `const GLYPH = table([${sglyphs.map(g => `[${g[0]}, ${g[1]}, ${g2(g[2])}, ${g[3]}]`).join(', ')}])`,
-  '// strokes: a segment x0, y0, x1, y1, or an arc: centre x, y, radius, 100 + its span',
-  `const PRIM = table([${sprims.map(p => (p[3] > 50 ? `[${g2(p[0])}, ${g2(p[1])}, ${g2(p[2])}, ${p[3]}]` : grid(p))).join(', ')}])`,
+  // x FS, a segment's y1 reaches 100 (the cap height): an arc is marked 200 + its span,
+  // past any coordinate (0.1.2 to 0.1.4 marked it 100 + its span and read every
+  // segment ending above mid-height as an arc)
+  '// strokes: a segment x0, y0, x1, y1, or an arc: centre x, y, radius, 200 + its span',
+  `const PRIM = table([${sprims.map(p => (p[3] > 50 ? `[${g2(p[0])}, ${g2(p[1])}, ${g2(p[2])}, ${p[3] + 100}]` : grid(p))).join(', ')}])`,
   '// each arc span: the start angle and the span, counterclockwise',
   `const ARC_SPAN = table([${spans.map(k => grid(k.split(',').map(Number))).join(', ')}])`,
   `const MAXP = ${smost}`,

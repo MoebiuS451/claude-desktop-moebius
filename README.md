@@ -2,7 +2,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Open Source](https://img.shields.io/badge/Open%20Source-yes-brightgreen.svg)](https://github.com/MoebiuS451/claude-desktop-moebius)
 [![Claude Code mod](https://img.shields.io/badge/Claude%20Code-mod-d97757.svg)](https://code.claude.com/docs/en/plugins)
-[![Version](https://img.shields.io/badge/version-0.1.4-blue.svg)](.claude-plugin/plugin.json)
+[![Version](https://img.shields.io/badge/version-0.1.5-blue.svg)](.claude-plugin/plugin.json)
 [![Claude desktop](https://img.shields.io/badge/app-Claude%20desktop-555.svg)](#install)
 [![Light + dark](https://img.shields.io/badge/theme-light%20%2B%20dark-8a6d3b.svg)](#light-and-dark)
 
@@ -23,7 +23,7 @@ Higher quality, same view (5.6 MB): [docs/moebius-hq.gif](docs/moebius-hq.gif)
 - **A true Möbius band.** One side, one edge: a pale band laid out as Bernoulli's lemniscate, with a single half-twist gathered in one place and travelling round the loop (one turn in about 24 s). At the crossing one strand passes over the other and casts its shadow on it.
 - **A band that answers the camera.** The camera sways like a pendulum and the band changes with it: the lobe on the camera's side swells (`lobe`), a wave of width runs along it (`swell`), or the lobes fold away (`fold`).
 - **Moving textures.** An iridescent film glides along the band (`film`), or soft coloured bands, or a fine engraving. Under the word and under the cat, tinted caustics ripple.
-- **A word and a cat.** *MoebiuS* on the left lobe, in a bold geometric lettering, and the cat of [usage-cadence](https://github.com/MoebiuS451/claude-usage-cadence) on the right one, bobbing, flicking an ear, twitching its whiskers. Both are turned so they never read mirrored nor upside down, whichever side of the band faces you.
+- **A word and a cat.** *MoebiuS* on the left lobe, in a bold geometric lettering, and the cat of [usage-cadence](https://github.com/MoebiuS451/claude-usage-cadence) on the right one, bobbing, flicking an ear, twitching its whiskers. Both are turned so they never read mirrored nor upside down, whichever side of the band faces you. The word can be changed (`text`, see [Settings](#settings)).
 - **A living background.** Cassini ovals, the infinity's own family of curves, flow outward behind the band; or a slow coloured mist, drifting dust, a plain gradient.
 - **The context gauge.** Light runs once round the loop from the crossing as the thread's context fills: one loop is the relaunch threshold (Opus ~250K, Sonnet ~200K tokens, Haiku 70% of the window). Past it a second, warmer run starts over the first and breathes. `/desktop-moebius` with no argument reports the real context, in thousands of tokens.
 - **Cold cache.** After an hour without a request (the prompt cache's lifetime) the band is desaturated and frosted, its edges glazed, almost still; the cat falls asleep and three Zs rise. The next request brings it back.
@@ -46,6 +46,10 @@ The six palettes, three dark and three light, each over its own render of the ba
 Deformations, textures and camera, without the app:
 
 ![Eight renders of the band: deform none, lobe, swell and fold; texture film, bands and engraving; camera drift](docs/rings.png)
+
+The word on the band, set with `text` (long words are set smaller so they stay on their lobe):
+
+![The band with MoebiuS, Claude Code and Noël à Paris on its left lobe, the last one in light mode](docs/texts.png)
 
 ## Install
 
@@ -115,7 +119,7 @@ claude plugin uninstall desktop-moebius@moebius451
 Two ways to change them:
 
 1. **The settings dialog.** Desktop app: click **+** next to the prompt box, **Plugins**, then **desktop-moebius** and its settings; save, then start a new thread. Terminal session: `/plugin`, **Installed**, **desktop-moebius**, **Configure**. From a shell: `claude plugin configure desktop-moebius@moebius451`. These are kept by Claude Code and apply to every new thread.
-2. **The command, live.** In any thread, `/desktop-moebius` lists the settings, their current values and the thread's context; `/desktop-moebius <setting> <value>` changes one at once, for example `/desktop-moebius night copper`, `/desktop-moebius background mist`. The change is kept by the mod across threads and overrides the dialog until `/desktop-moebius reset`. Previews for the thread only: `/desktop-moebius cold on` (the cold cache), `/desktop-moebius fill 1.2` (the gauge past the threshold), `/desktop-moebius think demo` (a 32 s turn: thinking, tool calls at 6, 10 and 16 s, writing); `auto` goes back to live.
+2. **The command, live.** In any thread, `/desktop-moebius` lists the settings, their current values and the thread's context; `/desktop-moebius <setting> <value>` changes one at once, for example `/desktop-moebius night copper`, `/desktop-moebius background mist`, `/desktop-moebius text Claude Code`. The change is kept by the mod across threads and overrides the dialog until `/desktop-moebius reset`. Previews for the thread only: `/desktop-moebius cold on` (the cold cache), `/desktop-moebius fill 1.2` (the gauge past the threshold), `/desktop-moebius think demo` (a 32 s turn: thinking, tool calls at 6, 10 and 16 s, writing); `auto` goes back to live.
 
 | Setting (command name) | Values (default in bold) | What it does |
 | :-- | :-- | :-- |
@@ -135,6 +139,7 @@ Two ways to change them:
 | Pointer light (`pointer`) | **on**, off | The pointer as a second light, the pulse on click. |
 | Claude at work (`thinking`) | **on**, off | The faster twist and flow while Claude works, a pulse at each tool call. |
 | Lettering (`lettering`) | **on**, off | The word and the cat on the band. |
+| Text (`text`) | **MoebiuS** | The word on the left lobe: 1 to 16 characters among letters, figures, space, `- _ . , ! ? ' : ( ) / +` and the French accents `é è ê ë à â ç î ï ô ù û ü É È Ê À Ç`; case kept, quotes round it taken off. Past about nine letters it is set smaller. `/desktop-moebius text default` goes back to MoebiuS. |
 
 In the dialog the four switches are check boxes; in the command they take `on` or `off`.
 
@@ -144,11 +149,13 @@ With `mode` at **auto** (the default) the mod follows the light or dark mode cho
 
 ## How it works
 
-`hooks/moebius-shader.ts` is written in the app's shader language and checked by `claude plugin validate`. Each frame a small buffer lays the band's 257 cross-sections (both edges and the normal), with the half-twist and the deformation of the moment; the band is then rasterised as 256 segments of triangles, the strand that crosses under first, the one that passes over last, with soft shadows on the ground and on the lower strand. The lettering is a stroke font turned into a distance field in a buffer, laid again only when it changes; the cat is redrawn every frame so it can move. The validator rates it *runs on any GPU*; its worst case is about 9 ms a frame on a fast GPU, and the prototype measured 1.4 ms a frame at 1440p on a real GPU. Weak GPUs show a still vector picture instead (`hooks/scene.ts`), as does Reduce Motion. The shader learns the app's light or dark mode by reading a corner of that picture, whose ground follows the mode. The Claude mobile apps do not install plugins.
+`hooks/moebius-shader.ts` is written in the app's shader language and checked by `claude plugin validate`. Each frame a small buffer lays the band's 257 cross-sections (both edges and the normal), with the half-twist and the deformation of the moment; the band is then rasterised as 256 segments of triangles, the strand that crosses under first, the one that passes over last, with soft shadows on the ground and on the lower strand. The lettering is a stroke font (93 characters, accents drawn by the shader over their base letter) turned into a distance field in a buffer, laid again only when the text changes; the cat is redrawn every frame so it can move. The validator rates it *runs on any GPU*; its worst case is about 9 ms a frame on a fast GPU, and the prototype measured 1.4 ms a frame at 1440p on a real GPU. Weak GPUs show a still vector picture instead (`hooks/scene.ts`), as does Reduce Motion. The shader learns the app's light or dark mode by reading a corner of that picture, whose ground follows the mode.
+
+The app hands a theme shader only eight numbers, all of them already in use; a custom text therefore travels inside the still picture, as a row of small coloured cells under the message box that the shader reads back (five grey cells first, so the shader reads the levels as the app hands the picture over, then one code per character, five levels of red, green and blue). The cells only show where the still picture does, under the glass. The default text sends none. The Claude mobile apps do not install plugins.
 
 `hooks/register.tsx` builds the theme with `makeColors`, measures the context against the relaunch threshold, answers `/desktop-moebius`, and keeps the time of the last request per session, and the command's settings, in the mod's own store (`$.store`). It reads the modification time of the session transcript (never its content), and makes no network call, runs no process, writes no file.
 
-`tools/moebius-preview.html` is a WebGL2 copy of the shader for renders outside the app (`?bg=`, `?def=`, `?tex=`, `?light=1`…): `moebius-shoot.ps1` shoots a frame in headless Edge, `make-docs.ps1` and `mockups.ps1` render the pictures above through `mockup.html` and `tile.py`, `make-gif.ps1` the animation, `make-web.ps1` builds `web-version/index.html`. `gen-font.mjs` writes the lettering's tables into the shader and the preview; `gen-tables.mjs` the band's arc length.
+`tools/moebius-preview.html` is a WebGL2 copy of the shader for renders outside the app (`?text=`, `?bg=`, `?def=`, `?tex=`, `?light=1`…): `moebius-shoot.ps1` shoots a frame in headless Edge, `make-docs.ps1` and `mockups.ps1` render the pictures above through `mockup.html` and `tile.py`, `make-gif.ps1` the animation, `make-web.ps1` builds `web-version/index.html`. `gen-font.mjs` writes the lettering's tables into the shader and the preview; `gen-tables.mjs` the band's arc length.
 
 ## Credits and licence
 

@@ -2,6 +2,7 @@
 #   docs/preview.png          the app over the band, dark and light (the README's head)
 #   docs/mockup-backgrounds.png  the app over each background, dark and light
 #   docs/rings.png            the band's variants: deformations, textures, camera, size
+#   docs/texts.png            the text setting: three words on the band
 #   docs/social-preview.png   1280 x 640, for the repository's social card
 #   .claude-plugin/icon.png   1024 x 1024
 # .\make-docs.ps1   (a few minutes)
@@ -52,6 +53,15 @@ for ($i = 0; $i -lt $rings.Count; $i++) {
   $names += "ring-$i"
 }
 python -I $tile $shots (Join-Path $root 'docs\rings.png') 4 @names
+
+# the text setting
+$names = @()
+foreach ($x in @(@('MoebiuS', 0), @('Claude Code', 0), @('No%C3%ABl %C3%A0 Paris', 1))) {
+  $n = "text-$($names.Count)"
+  Save-Shot 'moebius-preview.html' "w=1280&h=720&t=12&light=$($x[1])&text=$($x[0])&lab=text $([uri]::UnescapeDataString($x[0]))" $n
+  $names += $n
+}
+python -I $tile $shots (Join-Path $root 'docs\texts.png') 3 @names
 
 # social card and icon
 Save-Shot 'moebius-preview.html' 'w=1280&h=640&t=12&fill=0.35' 'social' 1280 640
