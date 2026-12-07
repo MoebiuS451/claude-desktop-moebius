@@ -15,8 +15,9 @@ import type { Buffer, Pixel, Spot, vec2 as V2, vec3 as V3, vec4 as V4 } from 'cl
 
 const v = values({
   // Switches: +1 context gauge, +2 pointer light, +4 shadows (quality high), +8 light
-  // forced, +16 dark forced, +32 text and cat on the band
-  flags: [0, 63],
+  // forced, +16 dark forced, +32 text and cat on the band,
+  // +64 text debug panel
+  flags: [0, 127],
   // Fixed choices in one value: deform (0 none, 1 lobe, 2 swell, 3 fold) + 4 x camera
   // (0 pendulum, 1 drift) + 8 x background (0 plain, 1 mist, 2 Cassini, 3 dust)
   // + 32 x texture (0 bands, 1 film, 2 engraving) + 96 x size (0 large, 1 medium)
@@ -423,8 +424,56 @@ const DEC: Buffer = buffer({ size: [MAX_CHARS + 2, 1], float: 32, filter: 'neare
   const fresh = first || abs(prev.y - hash) > 0.5 ? 3 : max(prev.x - 1, 0)
   return i < MAX_CHARS - 0.5
     ? vec4(mine, 0, 1)
-    : i < MAX_CHARS + 0.5 ? vec4(hash, width, len, 1) : vec4(fresh, hash, 0, 1)
+    : i < MAX_CHARS + 0.5 ? vec4(hash, width, len, 1) : vec4(fresh, hash, ok + 2 * flip, 1)
 })
+// Text debug (flags +64): a panel on the left, top to bottom: the still picture as the
+// shader gets it, with where it looks for the cells (red; green: the same upside down);
+// the cells magnified (viewBox x 680-920, y 750-780) with the points it reads; each
+// cell's colour as read, then its red, green and blue as bars ruled in quarters. The
+// frame is green when the magenta cell is found, red when not.
+// Laid in a small buffer of its own (q: x 0-1, y 0-0.9 in panel widths), so the
+// picture only reads it.
+function debugPanel(q: V2): V4 {
+  const st = vec4(DEC.at(vec2(MAX_CHARS + 1, 0)))
+  const flip = step(1.5, st.z)
+  const ok = mod(st.z, 2)
+  const sc = max(size.x / 1600, size.y / 900)
+  const inP = step(-0.01, q.x) * step(q.x, 1.01) * step(-0.01, q.y) * step(q.y, 0.91)
+  const frame = inP * (1 - step(0, q.x) * step(q.x, 1) * step(0, q.y) * step(q.y, 0.9))
+  // the whole picture, with the two places it may hold the cells
+  const inC = step(q.y, 0.5625)
+  const tu = vec2(q.x, q.y / 0.5625)
+  const vx = 800 + ((tu.x - 0.5) * size.x) / sc
+  const vy0 = 450 + ((tu.y - 0.5) * size.y) / sc
+  const vy1 = 450 + ((0.5 - tu.y) * size.y) / sc
+  const outer = step(675, vx) * step(vx, 925)
+  const ring0 = outer * step(abs(vy0 - 765), 20) * (1 - step(680, vx) * step(vx, 920) * step(abs(vy0 - 765), 15))
+  const ring1 = outer * step(abs(vy1 - 765), 20) * (1 - step(680, vx) * step(vx, 920) * step(abs(vy1 - 765), 15))
+  // the cells magnified
+  const inA = step(0.6, q.y) * step(q.y, 0.72)
+  const vb = vec2(680 + q.x * 240, 750 + ((q.y - 0.6) / 0.12) * 30)
+  const ua = vec2(0.5 + ((vb.x - 800) * sc) / max(size.x, 1), 0.5 + ((vb.y - 450) * sc) / max(size.y, 1))
+  const dot0 = vec2(mod(vb.x - 685, 10) - 5, vb.y - 765)
+  const mark = step(685, vb.x) * step(vb.x, 915) * step(abs(length(dot0) - 1.5), 0.5)
+  // each cell as read
+  const k = floor(q.x * 23)
+  const sub = fract(q.x * 23)
+  const h = (0.9 - q.y) / 0.12
+  const suv = vec2(inC > 0.5 ? tu : inA > 0.5 ? vec2(ua.x, flip > 0.5 ? 1 - ua.y : ua.y) : cellUV(k, flip))
+  const c = vec3(vec4(scene.sample(suv)).rgb)
+  const j = floor(sub * 4)
+  const val = j < 1.5 ? c.r : j < 2.5 ? c.g : c.b
+  const hue = vec3(j < 1.5 ? vec3(1, 0.2, 0.2) : j < 2.5 ? vec3(0.2, 1, 0.2) : vec3(0.3, 0.4, 1))
+  const rule = step(abs(fract(h * 4 + 0.5) - 0.5), 0.03)
+  const bars = vec3(j < 0.5 ? c : vec3(mix(vec3(vec3(0.12) + vec3(rule * 0.25)), hue, step(h, val))))
+  const inB = step(0.78, q.y)
+  let col = vec3(inC > 0.5 ? vec3(mix(c, vec3(1, 0, 0), ring0)) : inA > 0.5 ? vec3(mix(c, vec3(0.5), mark)) : inB > 0.5 ? bars : vec3(0.06))
+  col = vec3(inC > 0.5 ? vec3(mix(col, vec3(0, 1, 0), ring1)) : col)
+  col = vec3(frame > 0.5 ? vec3(1 - ok, ok, 0) : col)
+  return vec4(col, inP)
+}
+const DBG: Buffer = buffer({ size: [256, 236], filter: 'linear' }, p =>
+  pick(v.flags, 64) > 0.5 ? debugPanel(vec2(p.uv.x * 1.02 - 0.01, p.uv.y * 0.93 - 0.01)) : vec4(0))
 function catDist(p: V2): number {
   let d = 100
   for (let k = 0; k < 15; k++) {
@@ -699,8 +748,14 @@ const final = picture(p => {
   // the band, premultiplied, at its presence
   const b = vec4(band.sample(uv))
   col = vec3(col * (1 - b.a * v.presence) + b.rgb * v.presence)
+  if (pick(v.flags, 64) > 0.5) {
+    const dq = vec2(vec2(vec2(uv * size) - vec2(size.x * 0.02, size.y * 0.08)) / (size.x * 0.28))
+    const dbg = vec4(DBG.sample(vec2((dq.x + 0.01) / 1.02, (dq.y + 0.01) / 0.93)))
+    const inDbg = step(0, dq.x + 0.01) * step(dq.x, 1.01) * step(0, dq.y + 0.01) * step(dq.y, 0.92)
+    col = vec3(mix(col, dbg.rgb, dbg.a * inDbg))
+  }
   const dith = (hash(p.pixel.x, p.pixel.y + fract(time) * 100) - 0.5) / 255
   return vec4(vec3(clamp(col, 0, 1) + dith), 1)
 })
 
-export default shader({ fps: 30, passes: [state, geo, DIR, DEC, TEXT_ATLAS, CAT_ATLAS, MIST, band, ground, lower, cast, upper, final] })
+export default shader({ fps: 30, passes: [state, geo, DIR, DEC, DBG, TEXT_ATLAS, CAT_ATLAS, MIST, band, ground, lower, cast, upper, final] })
