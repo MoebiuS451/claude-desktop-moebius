@@ -465,7 +465,12 @@ function debugPanel(q: V2): V4 {
   const val = j < 1.5 ? c.r : j < 2.5 ? c.g : c.b
   const hue = vec3(j < 1.5 ? vec3(1, 0.2, 0.2) : j < 2.5 ? vec3(0.2, 1, 0.2) : vec3(0.3, 0.4, 1))
   const rule = step(abs(fract(h * 4 + 0.5) - 0.5), 0.03)
-  const bars = vec3(j < 0.5 ? c : vec3(mix(vec3(vec3(0.12) + vec3(rule * 0.25)), hue, step(h, val))))
+  // the swatch: the colour read, and under it the code the decoding gave, painted back
+  const dk = vec4(DEC.at(vec2(clamp(k - FIRST_CODE, 0, MAX_CHARS - 1), 0))).x
+  const code = k > FIRST_CODE - 0.5 ? dk : k > FIRST_CODE - 1.5 ? vec4(DEC.at(vec2(MAX_CHARS, 0))).z : -1
+  const back = vec3(vec3(mod(code, 5), mod(floor(code / 5), 5), floor(code / 25)) / 4)
+  const sw = vec3(code > -0.5 && h < 0.5 ? back : c)
+  const bars = vec3(j < 0.5 ? sw : vec3(mix(vec3(vec3(0.12) + vec3(rule * 0.25)), hue, step(h, val))))
   const inB = step(0.78, q.y)
   let col = vec3(inC > 0.5 ? vec3(mix(c, vec3(1, 0, 0), ring0)) : inA > 0.5 ? vec3(mix(c, vec3(0.5), mark)) : inB > 0.5 ? bars : vec3(0.06))
   col = vec3(inC > 0.5 ? vec3(mix(col, vec3(0, 1, 0), ring1)) : col)
