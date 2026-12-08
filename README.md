@@ -2,7 +2,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Open Source](https://img.shields.io/badge/Open%20Source-yes-brightgreen.svg)](https://github.com/MoebiuS451/claude-desktop-moebius)
 [![Claude Code mod](https://img.shields.io/badge/Claude%20Code-mod-d97757.svg)](https://code.claude.com/docs/en/plugins)
-[![Version](https://img.shields.io/badge/version-0.1.7-blue.svg)](.claude-plugin/plugin.json)
+[![Version](https://img.shields.io/badge/version-0.1.8-blue.svg)](.claude-plugin/plugin.json)
 [![Claude desktop](https://img.shields.io/badge/app-Claude%20desktop-555.svg)](#install)
 [![Light + dark](https://img.shields.io/badge/theme-light%20%2B%20dark-8a6d3b.svg)](#light-and-dark)
 
@@ -25,10 +25,10 @@ Higher quality, same view (5.6 MB): [docs/moebius-hq.gif](docs/moebius-hq.gif)
 - **Moving textures.** An iridescent film glides along the band (`film`), or soft coloured bands, or a fine engraving. Under the word and under the cat, tinted caustics ripple.
 - **A word and a cat.** *MoebiuS* on the left lobe, in a bold geometric lettering, and the cat of [usage-cadence](https://github.com/MoebiuS451/claude-usage-cadence) on the right one, bobbing, flicking an ear, twitching its whiskers. Both are turned so they never read mirrored nor upside down, whichever side of the band faces you. The word can be changed (`text`), or show a live figure: the context, the model, the project, the time or the date (`word`, see [Settings](#settings)).
 - **A living background.** Cassini ovals, the infinity's own family of curves, flow outward behind the band; or a slow coloured mist, drifting dust, a plain gradient.
-- **The context gauge.** Light runs once round the loop from the crossing as the thread's context fills: one loop is the relaunch threshold (Opus ~250K, Sonnet ~200K tokens, Haiku 70% of the window). Past it a second, warmer run starts over the first and breathes. `/desktop-moebius` with no argument reports the real context, in thousands of tokens.
+- **The context gauge.** Both edges of the band glow along its whole length, and their colour follows the thread's context against the relaunch threshold (Opus ~250K, Sonnet ~200K tokens, Haiku 70% of the window): the accent colour first, warm from about 70%, red at the threshold, where it breathes. It reads wherever the band shows. `/desktop-moebius` with no argument reports the real context, in thousands of tokens.
 - **Cold cache.** After an hour without a request (the prompt cache's lifetime) the band is desaturated and frosted, its edges glazed, almost still; the cat falls asleep and three Zs rise. The next request brings it back.
 - **The pointer.** It is a second light on the band, its glint following you. A click sends a pulse round the infinity.
-- **Claude at work.** While Claude thinks or calls tools, the twist travels faster, the film flows faster and the edges brighten; each tool call sends a short pulse round the loop.
+- **Claude at work.** While Claude thinks, writes or calls tools, the twist travels faster, the film flows faster and a pulse like a click's runs round the band, loop after loop, starting again at each tool call. When the work is delivered, a fast ripple runs once round.
 - **The app's light or dark mode, followed**: porcelain on warm paper in light mode, with dark ink for the word and the cat.
 
 ## The conversation over the band
@@ -119,7 +119,7 @@ claude plugin uninstall desktop-moebius@moebius451
 Two ways to change them:
 
 1. **The settings dialog.** Desktop app: click **+** next to the prompt box, **Plugins**, then **desktop-moebius** and its settings; save, then start a new thread. Terminal session: `/plugin`, **Installed**, **desktop-moebius**, **Configure**. From a shell: `claude plugin configure desktop-moebius@moebius451`. These are kept by Claude Code and apply to every new thread.
-2. **The command, live.** In any thread, `/desktop-moebius` lists the settings, their current values and the thread's context; `/desktop-moebius <setting> <value>` changes one at once, for example `/desktop-moebius night copper`, `/desktop-moebius background mist`, `/desktop-moebius text Claude Code`. The change is kept by the mod across threads; the latest change wins: saving another value for that setting in the dialog takes over again, and `/desktop-moebius reset` drops every command change. Previews for the thread only: `/desktop-moebius cold on` (the cold cache), `/desktop-moebius fill 1.2` (the gauge past the threshold), `/desktop-moebius think demo` (a 32 s turn: thinking, tool calls at 6, 10 and 16 s, writing); `auto` goes back to live.
+2. **The command, live.** In any thread, `/desktop-moebius` lists the settings, their current values and the thread's context; `/desktop-moebius <setting> <value>` changes one at once, for example `/desktop-moebius night copper`, `/desktop-moebius background mist`, `/desktop-moebius text Claude Code`. The change is kept by the mod across threads; the latest change wins: saving another value for that setting in the dialog takes over again, and `/desktop-moebius reset` drops every command change. Previews for the thread only: `/desktop-moebius cold on` (the cold cache), `/desktop-moebius fill 1.2` (the gauge past the threshold), `/desktop-moebius think done` (the delivery ripple), `/desktop-moebius think demo` (a 32 s turn: thinking, tool calls at 6, 10 and 16 s, writing); `auto` goes back to live.
 
 | Setting (command name) | Values (default in bold) | What it does |
 | :-- | :-- | :-- |
@@ -131,15 +131,16 @@ Two ways to change them:
 | Camera (`camera`) | **pendulum**, drift | pendulum: a slow sway that keeps the infinity in view. drift: a wandering view that comes closer and moves away. |
 | Background (`background`) | **cassini**, mist, dust, plain | Cassini ovals flowing outward, a coloured mist, dust at three depths, a gradient. |
 | Texture (`texture`) | **film**, bands, engraving | An iridescent film, soft coloured bands, fine lines along the band. |
-| Size (`size`) | **large**, medium | large: the lobes reach out past the conversation's column, so the gauge reads beside it. medium: a smaller infinity, mostly behind the column. |
+| Size (`size`) | **large**, medium | large: the lobes reach out past the conversation's column, past the glass of the text. medium: a smaller infinity, mostly behind the column. |
 | Speed (`speed`) | slow, **normal**, fast, still | How fast the twist travels and the camera sways; still holds them. |
 | Quality (`quality`) | **high**, low | low: no shadows, for a slower GPU. |
 | Presence (`presence`) | **100**, 70, 50, 30 | How much of the band shows over its ground, in percent. |
-| Context gauge (`gauge`) | **on**, off | The light running round the loop. |
+| Context gauge (`gauge`) | **on**, off | The colour glowing on the band's edges. |
 | Pointer light (`pointer`) | **on**, off | The pointer as a second light, the pulse on click. |
-| Claude at work (`thinking`) | **on**, off | The faster twist and flow while Claude works, a pulse at each tool call. |
+| Claude at work (`thinking`) | **on**, off | The faster twist and flow while Claude works, the running pulse, the ripple at delivery. |
 | Lettering (`lettering`) | **on**, off | The word and the cat on the band. |
 | Text (`text`) | **MoebiuS** | The word on the left lobe: 1 to 16 characters among letters, figures, space, `- _ . , ! ? ' : ( ) / +` and the French accents `é è ê ë à â ç î ï ô ù û ü É È Ê À Ç`; case kept, quotes round it taken off. Past about nine letters it is set smaller. `/desktop-moebius text default` goes back to MoebiuS. |
+| Text size (`textsize`) | **small**, medium, full | The word on the left lobe: small is 55% of full, medium 75%. |
 | Word shown (`word`) | **text**, context, model, project, time, date | What the left lobe shows: the `text` setting, or a live figure: the thread's context in thousands of tokens (`142K`), the model (`Opus 5.5`), the project folder's name, the time (`14:32`), the date (`07/12/2026`). Characters the font lacks are left out, 16 at most. |
 
 In the dialog the four switches are check boxes; in the command they take `on` or `off`.

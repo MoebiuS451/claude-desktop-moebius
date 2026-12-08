@@ -2,7 +2,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Open Source](https://img.shields.io/badge/Open%20Source-yes-brightgreen.svg)](https://github.com/MoebiuS451/claude-desktop-moebius)
 [![Claude Code mod](https://img.shields.io/badge/Claude%20Code-mod-d97757.svg)](https://code.claude.com/docs/en/plugins)
-[![Version](https://img.shields.io/badge/version-0.1.7-blue.svg)](.claude-plugin/plugin.json)
+[![Version](https://img.shields.io/badge/version-0.1.8-blue.svg)](.claude-plugin/plugin.json)
 [![Claude desktop](https://img.shields.io/badge/app-Claude%20desktop-555.svg)](#installation)
 [![Clair + sombre](https://img.shields.io/badge/th%C3%A8me-clair%20%2B%20sombre-8a6d3b.svg)](#clair-et-sombre)
 
@@ -25,10 +25,10 @@ Meilleure qualité, même vue (5,6 Mo) : [docs/moebius-hq.gif](docs/moebius-hq.g
 - **Des textures mouvantes.** Un film irisé glisse le long du ruban (`film`), ou des bandes de couleur douces, ou une gravure fine. Sous le mot et sous le chat ondulent des caustiques teintées.
 - **Un mot et un chat.** *MoebiuS* sur le lobe gauche, en lettrage géométrique gras, et le chat d'[usage-cadence](https://github.com/MoebiuS451/claude-usage-cadence) sur le droit, qui rebondit, remue une oreille et frémit des moustaches. Tous deux sont retournés pour ne jamais se lire en miroir ni à l'envers, quelle que soit la face tournée vers vous. Le mot se change (`text`), ou affiche une valeur en direct : le contexte, le modèle, le projet, l'heure ou la date (`word`, voir [Réglages](#réglages)).
 - **Un fond vivant.** Les ovales de Cassini, la famille de courbes de l'infini, s'écoulent derrière le ruban ; ou une brume colorée lente, une poussière qui dérive, un dégradé uni.
-- **La jauge de contexte.** Une lumière fait une fois le tour de la boucle depuis le croisement à mesure que le contexte du fil se remplit : un tour = le seuil de relance (Opus ~250K, Sonnet ~200K jetons, Haiku 70 % de la fenêtre). Au-delà, un second tour plus chaud démarre par-dessus et respire. `/desktop-moebius` sans argument donne le contexte réel, en milliers de jetons.
+- **La jauge de contexte.** Les deux bords du ruban luisent sur toute sa longueur, et leur couleur suit le contexte du fil rapporté au seuil de relance (Opus ~250K, Sonnet ~200K jetons, Haiku 70 % de la fenêtre) : la couleur d'accent d'abord, chaude vers 70 %, rouge au seuil, où elle respire. Elle se lit partout où le ruban se voit. `/desktop-moebius` sans argument donne le contexte réel, en milliers de jetons.
 - **Cache froid.** Après une heure sans requête (la durée de vie du cache de prompt), le ruban se désature et se givre, ses bords glacés, presque immobile ; le chat s'endort et trois Z montent. La requête suivante le ranime.
 - **Le pointeur.** C'est une seconde lumière sur le ruban, son reflet vous suit. Un clic envoie une impulsion autour de l'infini.
-- **Claude au travail.** Quand Claude réfléchit ou appelle des outils, la torsion accélère, le film coule plus vite et les bords s'avivent ; chaque appel d'outil envoie une courte impulsion autour de la boucle.
+- **Claude au travail.** Quand Claude réfléchit, écrit ou appelle des outils, la torsion accélère, le film coule plus vite et une impulsion pareille à celle du clic parcourt le ruban, tour après tour, relancée à chaque appel d'outil. Quand le travail est livré, une vague rapide en fait une fois le tour.
 - **Le mode clair ou sombre de l'app, suivi** : porcelaine sur papier chaud en mode clair, encre sombre pour le mot et le chat.
 
 ## La conversation sur le ruban
@@ -119,7 +119,7 @@ claude plugin uninstall desktop-moebius@moebius451
 Deux façons de les changer :
 
 1. **La fenêtre de réglages.** App desktop : cliquer sur **+** à côté de la zone de saisie, **Plugins**, puis **desktop-moebius** et ses réglages ; enregistrer, puis ouvrir un nouveau fil. Session en terminal : `/plugin`, **Installed**, **desktop-moebius**, **Configure**. Depuis un shell : `claude plugin configure desktop-moebius@moebius451`. Claude Code les conserve et les applique à chaque nouveau fil.
-2. **La commande, en direct.** Dans n'importe quel fil, `/desktop-moebius` liste les réglages, leurs valeurs et le contexte du fil ; `/desktop-moebius <réglage> <valeur>` en change un aussitôt, par exemple `/desktop-moebius night copper`, `/desktop-moebius background mist`, `/desktop-moebius text Claude Code`. Le mod garde le changement d'un fil à l'autre ; le dernier changement l'emporte : enregistrer une autre valeur de ce réglage dans la fenêtre de réglages reprend la main, et `/desktop-moebius reset` efface tous les changements faits par la commande. Aperçus valables pour le fil seulement : `/desktop-moebius cold on` (le cache froid), `/desktop-moebius fill 1.2` (la jauge au-delà du seuil), `/desktop-moebius think demo` (un tour de 32 s : réflexion, appels d'outils à 6, 10 et 16 s, écriture) ; `auto` revient au direct.
+2. **La commande, en direct.** Dans n'importe quel fil, `/desktop-moebius` liste les réglages, leurs valeurs et le contexte du fil ; `/desktop-moebius <réglage> <valeur>` en change un aussitôt, par exemple `/desktop-moebius night copper`, `/desktop-moebius background mist`, `/desktop-moebius text Claude Code`. Le mod garde le changement d'un fil à l'autre ; le dernier changement l'emporte : enregistrer une autre valeur de ce réglage dans la fenêtre de réglages reprend la main, et `/desktop-moebius reset` efface tous les changements faits par la commande. Aperçus valables pour le fil seulement : `/desktop-moebius cold on` (le cache froid), `/desktop-moebius fill 1.2` (la jauge au-delà du seuil), `/desktop-moebius think done` (la vague de livraison), `/desktop-moebius think demo` (un tour de 32 s : réflexion, appels d'outils à 6, 10 et 16 s, écriture) ; `auto` revient au direct.
 
 | Réglage (nom dans la commande) | Valeurs (défaut en gras) | Effet |
 | :-- | :-- | :-- |
@@ -131,15 +131,16 @@ Deux façons de les changer :
 | Caméra (`camera`) | **pendulum**, drift | pendulum : un balancement lent qui garde l'infini en vue. drift : une vue errante qui s'approche et s'éloigne. |
 | Fond (`background`) | **cassini**, mist, dust, plain | Ovales de Cassini qui s'écoulent, brume colorée, poussière sur trois plans, dégradé. |
 | Texture (`texture`) | **film**, bands, engraving | Film irisé, bandes de couleur douces, gravure fine le long du ruban. |
-| Taille (`size`) | **large**, medium | large : les lobes débordent la colonne de la conversation, la jauge se lit à côté. medium : un infini plus petit, surtout derrière la colonne. |
+| Taille (`size`) | **large**, medium | large : les lobes débordent la colonne de la conversation, au-delà du verre du texte. medium : un infini plus petit, surtout derrière la colonne. |
 | Vitesse (`speed`) | slow, **normal**, fast, still | La vitesse de la torsion et du balancement ; still les fige. |
 | Qualité (`quality`) | **high**, low | low : sans ombres, pour un GPU plus lent. |
 | Présence (`presence`) | **100**, 70, 50, 30 | Part du ruban visible sur son fond, en pour cent. |
-| Jauge de contexte (`gauge`) | **on**, off | La lumière qui fait le tour de la boucle. |
+| Jauge de contexte (`gauge`) | **on**, off | La couleur qui luit sur les bords du ruban. |
 | Lumière du pointeur (`pointer`) | **on**, off | Le pointeur en seconde lumière, l'impulsion au clic. |
-| Claude au travail (`thinking`) | **on**, off | Torsion et film plus rapides pendant que Claude travaille, une impulsion à chaque appel d'outil. |
+| Claude au travail (`thinking`) | **on**, off | Torsion et film plus rapides pendant que Claude travaille, l'impulsion en boucle, la vague à la livraison. |
 | Lettrage (`lettering`) | **on**, off | Le mot et le chat sur le ruban. |
 | Texte (`text`) | **MoebiuS** | Le mot du lobe gauche : 1 à 16 caractères parmi les lettres, les chiffres, l'espace, `- _ . , ! ? ' : ( ) / +` et les accents `é è ê ë à â ç î ï ô ù û ü É È Ê À Ç` ; casse conservée, guillemets autour retirés. Au-delà de neuf lettres environ, il est composé plus petit. `/desktop-moebius text default` revient à MoebiuS. |
+| Taille du texte (`textsize`) | **small**, medium, full | Le mot du lobe gauche : small vaut 55 % de full, medium 75 %. |
 | Mot affiché (`word`) | **text**, context, model, project, time, date | Ce que montre le lobe gauche : le réglage `text`, ou une valeur en direct : le contexte du fil en milliers de jetons (`142K`), le modèle (`Opus 5.5`), le nom du dossier du projet, l'heure (`14:32`), la date (`07/12/2026`). Les caractères absents de la police sont omis, 16 au plus. |
 
 Dans la fenêtre de réglages, les quatre interrupteurs sont des cases à cocher ; dans la commande, ils prennent `on` ou `off`.

@@ -56,7 +56,7 @@ th{color:var(--t1);font-weight:600}
     <div class="sec">Today</div>
     <div class="th on">Moebius: the twist that travels</div>
     <div class="th">Palettes for the ribbon</div>
-    <div class="th">Gauge: one loop is the threshold</div>
+    <div class="th">Gauge: the edges turn red</div>
     <div class="sec">Yesterday</div>
     <div class="th">Cassini ovals behind the band</div>
   </aside>
@@ -64,11 +64,11 @@ th{color:var(--t1);font-weight:600}
     <div class="col">
       <div class="user">Can the gauge show the real context, 88K of 250K?</div>
       <div class="asst">
-        <h2>The light runs round the band</h2>
-        <p>One loop of the infinity is the <a>relaunch threshold</a>; past it a second, warmer run starts over the first and breathes.</p>
+        <h2>The edges glow with the context</h2>
+        <p>Warm from about 70% of the <a>relaunch threshold</a>, red once it is reached, where the glow breathes.</p>
         <span class="tool">Edit hooks/moebius-shader.ts</span>
-        <pre><span class="k">const</span> lit = smoothstep(fill + <span class="s">0.004</span>, fill - <span class="s">0.004</span>, u)  <span class="c">// 1 = one loop</span></pre>
-        <table><tr><th>Model</th><th>Threshold</th><th>Full loop at</th></tr>
+        <pre><span class="k">const</span> rim = smoothstep(<span class="s">0.5</span>, <span class="s">0.95</span>, abs(sv))  <span class="c">// both edges</span></pre>
+        <table><tr><th>Model</th><th>Threshold</th><th>Red at</th></tr>
           <tr><td>Opus</td><td>~250K</td><td>250K</td></tr>
           <tr><td>Sonnet</td><td>~200K</td><td>200K</td></tr></table>
         <p class="muted"><span class="pill" style="background:var(--success);color:var(--s0)">validate passed</span><span class="pill" style="background:var(--warning);color:var(--s0)">GPU 1.4 ms</span>Run <code>/desktop-moebius fill 0.92</code> to preview it.</p>

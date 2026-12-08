@@ -15,8 +15,9 @@ import type { Buffer, Pixel, Spot, vec2 as V2, vec3 as V3, vec4 as V4 } from 'cl
 
 const v = values({
   // Switches: +1 context gauge, +2 pointer light, +4 shadows (quality high), +8 light
-  // forced, +16 dark forced, +32 text and cat on the band
-  flags: [0, 63],
+  // forced, +16 dark forced, +32 text and cat on the band, +64 x text size
+  // (0 full, 1 medium, 2 small)
+  flags: [0, 191],
   // Fixed choices in one value: deform (0 none, 1 lobe, 2 swell, 3 fold) + 4 x camera
   // (0 pendulum, 1 drift) + 8 x background (0 plain, 1 mist, 2 Cassini, 3 dust)
   // + 32 x texture (0 bands, 1 film, 2 engraving) + 96 x size (0 large, 1 medium)
@@ -29,7 +30,8 @@ const v = values({
   cold: [0, 1],       // cold cache
   // Claude at work: 0 idle, 1 thinking or calling tools, 0.55 writing, 2 for a
   // moment at each tool call (a pulse runs round the band)
-  mind: [0, 2],
+  // 3 for a moment when the work is delivered (a fast ripple runs once round)
+  mind: [0, 3],
 })
 
 const N = 256          // segments round the loop
@@ -159,7 +161,7 @@ const state: Buffer = buffer({ size: [5, 1], float: 32, filter: 'nearest' }, p =
   const i = p.cell.x
   const o = vec4(state.at(p.cell))
   const c0 = vec4(state.at(vec2(0, 0)))
-  const work = clamp(v.mind, 0, 1)
+  const work = v.mind > 2.5 ? 0 : clamp(v.mind, 0, 1)
   const sp = speedK()
   const clocks = vec4(c0.x + dt * sp * (0.26 + 0.6 * work), c0.y + dt * sp * (1 + 3 * work), c0.z + dt * sp, 0)
   // camera: a pendulum that keeps the infinity in view, or a slow drift
@@ -171,13 +173,15 @@ const state: Buffer = buffer({ size: [5, 1], float: 32, filter: 'nearest' }, p =
   const f = vec3(normalize(vec3(-pos.x, -pos.y, -pos.z)))
   const r = vec3(normalize(vec3(-f.z, 0, f.x)))
   const u = cross(r, f)
-  // the pulse: a press on the backdrop or over the app, or a tool call
+  // the pulse: a press on the backdrop or over the app, or Claude at work
   let start = o.x
   for (const ptr of pointers) {
     start = ptr.down > 0.5 && ptr.age === 0 ? time : start
   }
-  start = v.mind > 1.5 && time - start > 1.2 ? time : start
-  const pulse = vec4(first ? -100 : start, 0, 0, 0)
+  // at work, the same pulse again each loop (2.5 s); at once at a tool call
+  start = (v.mind > 0.1 && v.mind < 2.5 && time - start > 2.5) || (v.mind > 1.5 && v.mind < 2.5 && time - start > 1.2) ? time : start
+  const done = v.mind > 2.5 && time - o.y > 3 ? time : o.y
+  const pulse = vec4(first ? -100 : start, first ? -100 : done, 0, 0)
   return first && i < 0.5
     ? vec4(0, 0, 0, 0)
     : i < 0.5 ? clocks : i < 1.5 ? vec4(pos, psi) : i < 2.5 ? vec4(r, th) : i < 3.5 ? vec4(u, 0) : pulse
@@ -207,6 +211,11 @@ function spine(t: number, psi: number, th: number, ph: number): V3 {
 function widthAt(t: number, ph: number): number {
   return deform() > 1.5 && deform() < 2.5 ? WID * (1 + 0.35 * sin(2 * t - ph * 6.28)) : WID
 }
+// The delivery ripple at u: close crests behind a head that runs once round
+function ripple(u: number): number {
+  const d = (time - vec4(state.at(vec2(4, 0))).y) * 0.9 - u
+  return d > 0 && d < 0.35 ? (0.5 - 0.5 * cos(d * 2 * PI * 9)) * (1 - d / 0.35) : 0
+}
 // A smooth staircase: the half-twist gathered near x = 0
 function stair(x: number): number {
   const xw = x - 2 * PI * floor(x / (2 * PI) + 0.5)
@@ -230,7 +239,7 @@ const geo: Buffer = buffer({ size: [N + 1, 3], float: 32, filter: 'nearest' }, p
   const tc = T0 + 0.35 * PI + c0.x * 2 * PI / 6.24 + (deform() > 1.5 && deform() < 2.5 ? 1.5 * cam.w : 0)
   const phi = (PI * stair(t - tc)) / (2 * PI)
   const d = vec3(up * cos(phi) + side * sin(phi))
-  const w = widthAt(t, c0.x)
+  const w = widthAt(t, c0.x) * (1 + 0.35 * ripple(u))
   const n = vec3(normalize(cross(ta, d)))
   return row < 0.5 ? vec4(vec3(c - d * w), u) : row < 1.5 ? vec4(vec3(c + d * w), w) : vec4(n, 0)
 })
@@ -305,25 +314,27 @@ function shade(s: Spot): V4 {
   const sh = smoothstep(1, 0.15, abs(s.b.w)) * mix(0.34, 0.16, lightK()) * (s.a.w > 3.5 ? 1.25 : 0.7)
   return vec4(0, 0, 0, sh)
 }
+// `cover` is the most a draw may paint, in windows of 1512x945: a large window with
+// the lobes near the camera goes well past one, and a draw over it can be left out.
 // Drawn in order: the ground shadows, the band without the strand that crosses over,
 // that strand's shadow on what lies under it, then the strand itself
 const ground = shapes(
-  { count: 12, instances: N, cover: 0.6, draw: 'triangles', into: band, blend: 'over', clear: true },
+  { count: 12, instances: N, cover: 1.6, draw: 'triangles', into: band, blend: 'over', clear: true },
   (vertex, instance) => place(instance, vertex, 1),
   s => shade(s),
 )
 const lower = shapes(
-  { count: 12, instances: N - TOP, cover: 0.6, draw: 'triangles', into: band, blend: 'over' },
+  { count: 12, instances: N - TOP, cover: 1.4, draw: 'triangles', into: band, blend: 'over' },
   (vertex, instance) => place(segOf(instance), vertex, 0),
   s => paint(s),
 )
 const cast = shapes(
-  { count: 12, instances: TOP, cover: 0.15, draw: 'triangles', into: band, blend: 'over' },
+  { count: 12, instances: TOP, cover: 0.5, draw: 'triangles', into: band, blend: 'over' },
   (vertex, instance) => place(segOf(instance + N - TOP), vertex, 2),
   s => shade(s),
 )
 const upper = shapes(
-  { count: 12, instances: TOP, cover: 0.15, draw: 'triangles', into: band, blend: 'over' },
+  { count: 12, instances: TOP, cover: 0.5, draw: 'triangles', into: band, blend: 'over' },
   (vertex, instance) => place(segOf(instance + N - TOP), vertex, 0),
   s => paint(s),
 )
@@ -555,7 +566,7 @@ function paint(s: Spot): V4 {
   let col = vec3(alb * dif * mix(vec3(1, 0.96, 0.9), vec3(1, 0.985, 0.96), lt))
   col = vec3(col + env * 0.18 + vec3(spec * mix(0.9, 0.35, lt)) + acc * (fres * mix(0.7, 0.35, lt)))
   col = vec3(col * (1 - 0.18 * smoothstep(0.75, 1, abs(sv))))
-  const think = clamp(v.mind, 0, 1)
+  const think = v.mind > 2.5 ? 0 : clamp(v.mind, 0, 1)
   col = vec3(col + mix(vec3(mix(acc, vec3(1), 0.6) * 0.35), vec3(acc * 0.25), lt) * (smoothstep(0.9, 1, abs(sv)) * (1 + 2 * think)))
 
   // text and cat: glyphs turned so they never read mirrored nor upside down
@@ -565,7 +576,8 @@ function paint(s: Spot): V4 {
   const dc0 = u - U_CAT - floor(u - U_CAT + 0.5)
   // the text, centred on the lobe's top, set smaller when long
   const tw = max(vec4(DEC.at(vec2(MAX_CHARS, 0))).y, 0.1)
-  const tcap = CAP * min(1, TEXT_FIT / tw)
+  const ts = part(v.flags, 64, 3)
+  const tcap = CAP * min(1, TEXT_FIT / tw) * (ts > 1.5 ? 0.55 : ts > 0.5 ? 0.75 : 1)
   const th = tw * 0.5
   const pt = vec2((dt0 * LENGTH * oT.x) / tcap + th, (sv * oT.y * WID) / tcap + 0.5)
   const pc = vec2((dc0 * LENGTH * oC.x) / CAP + 0.615, (sv * oC.y * WID) / CAP + 0.5)
@@ -594,18 +606,15 @@ function paint(s: Spot): V4 {
   const ink = vec3(mix(ink0, vec3(mix(vec3(0.62, 0.86, 1), vec3(0.16, 0.36, 0.58), lt)), (glyphC > glyphT ? 1 : 0) * step(0.5, v.cold)))
   col = vec3(mix(col, ink, glyph * 0.95))
 
-  // context gauge: light runs once round the loop from the crossing; past the
-  // threshold a second, warmer run starts over it and breathes
+  // context gauge: both edges glow along the whole band, no boundary anywhere; the
+  // colour goes accent, warm (70 %), red (the relaunch threshold), then breathes
   const gauge = pick(v.flags, 1)
-  const f1 = min(v.fill, 1)
-  const lit = smoothstep(f1 + 0.004, f1 - 0.004, u)
-  const head = exp(-pow((f1 - u) * 30, 2)) * step(u, f1 + 0.04) * step(v.fill, 1)
-  const over = v.fill > 1 ? smoothstep(v.fill - 1 + 0.004, v.fill - 1 - 0.004, u) : 0
-  const breathe = 0.7 + 0.3 * sin(time * 2.1)
-  const alert = vec3(mix(warm, vec3(1, 0.3, 0.22), 0.55))
-  const gk = mix(1, 0.6, lt) * (0.65 + 0.35 * (1 - abs(sv))) * gauge
-  col = vec3(col * mix(1, mix(mix(0.58, 0.86, lt), 1, lit), gauge))
-  col = vec3(col + acc * ((lit * 0.22 + head * 1.3) * gk * (1 - over)) + alert * (over * (0.35 + 0.45 * breathe) * gk))
+  const f = clamp(v.fill, 0, 1)
+  const breathe = v.fill >= 1 ? 0.75 + 0.25 * sin(time * 2.1) : 1
+  const alert = vec3(1, 0.24, 0.18)
+  const hot = vec3(mix(vec3(mix(acc, warm, smoothstep(0.4, 0.7, f))), alert, smoothstep(0.75, 1, f)))
+  const rim = smoothstep(0.5, 0.95, abs(sv)) * mix(0.3, 1, f) * breathe * gauge
+  col = vec3(mix(col, hot, rim * 0.85) + hot * (rim * mix(0.35, 0.1, lt)))
 
   // the pointer is a second light
   let ptrAt = vec2(-1, -1)
@@ -624,8 +633,11 @@ function paint(s: Spot): V4 {
   const age = time - vec4(state.at(vec2(4, 0))).x
   const ppos = age * 0.4
   const pd = u2 - ppos - 2 * floor((u2 - ppos) / 2 + 0.5)
-  const pb = exp(-pow(pd * 22, 2)) * exp(-age * 0.25) * step(age, 5)
+  const pb = exp(-(pd * 22) * (pd * 22)) * exp(-age * 0.25) * step(age, 5)
   col = vec3(col + vec3(mix(vec3(mix(acc, vec3(1), 0.5) * 1.4), vec3(acc * 0.7), lt)) * pb)
+
+  // the work delivered: the ripple's crests light up
+  col = vec3(col + vec3(mix(vec3(mix(acc, vec3(1), 0.6) * 1.2), vec3(acc * 0.8), lt)) * ripple(u))
 
   // cold cache: the band stills and frosts
   const cold = v.cold

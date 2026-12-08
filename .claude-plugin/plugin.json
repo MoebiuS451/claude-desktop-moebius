@@ -1,7 +1,7 @@
 {
   "name": "desktop-moebius",
-  "version": "0.1.7",
-  "description": "Desktop Moebius: a one-sided band laid out as an infinity sign behind the Claude desktop app, its half-twist travelling round the loop as the camera sways and the band leans toward it; MoebiuS on one lobe, a cat on the other, an iridescent film gliding along, Cassini ovals flowing behind. The context gauge is light running once round the loop, the cold cache frosts it, the pointer is a second light and a click sends a pulse round the infinity. Every setting can also be changed live with /desktop-moebius. Released 2026-12-07.",
+  "version": "0.1.8",
+  "description": "Desktop Moebius: a one-sided band laid out as an infinity sign behind the Claude desktop app, its half-twist travelling round the loop as the camera sways and the band leans toward it; MoebiuS on one lobe, a cat on the other, an iridescent film gliding along, Cassini ovals flowing behind. The context gauge is a colour glowing on the band's edges, the cold cache frosts it, the pointer is a second light and a click sends a pulse round the infinity. Every setting can also be changed live with /desktop-moebius. Released 2026-12-08.",
   "author": {
     "name": "Olivier BERTHIER Msc"
   },
@@ -102,7 +102,7 @@
     "size": {
       "type": "string",
       "title": "Size",
-      "description": "large: the lobes reach out past the conversation's column, so the gauge reads beside it. medium: a smaller infinity, mostly behind the column.",
+      "description": "large: the lobes reach out past the conversation's column, past the glass of the text. medium: a smaller infinity, mostly behind the column.",
       "options": [
         "large",
         "medium"
@@ -146,7 +146,7 @@
     "gauge": {
       "type": "boolean",
       "title": "Context gauge",
-      "description": "Light runs round the band as the context fills: one loop is the thread's relaunch threshold (Opus ~250K, Sonnet ~200K tokens); past it a warmer second run breathes.",
+      "description": "Both edges of the band glow, and their colour follows the context: accent, then warm from about 70%, red at the thread's relaunch threshold (Opus ~250K, Sonnet ~200K tokens), where it breathes.",
       "default": true
     },
     "pointer": {
@@ -158,7 +158,7 @@
     "thinking": {
       "type": "boolean",
       "title": "Claude at work",
-      "description": "While Claude works the twist travels faster and the film flows; each tool call sends a pulse round the band.",
+      "description": "While Claude works the twist travels faster and the film flows; a pulse like a click's runs round the band, loop after loop, and starts again at each tool call. When the work is delivered a fast ripple runs once round.",
       "default": true
     },
     "lettering": {
@@ -186,6 +186,13 @@
         "date"
       ],
       "default": "text"
+    },
+    "textsize": {
+      "type": "string",
+      "title": "Text size",
+      "description": "Size of the word on the left lobe: small (55%, the default), medium (75%) or full.",
+      "options": ["small", "medium", "full"],
+      "default": "small"
     }
   }
 }

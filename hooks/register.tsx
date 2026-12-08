@@ -162,6 +162,7 @@ export const register: Register = (on, options) => {
     thinking: ['on', 'off'],
     lettering: ['on', 'off'],
     word: WORDS,
+    textsize: ['small', 'medium', 'full'],
   }
   let tune: Record<string, string> = {}
   let seen: Record<string, string> = {}
@@ -240,7 +241,8 @@ export const register: Register = (on, options) => {
         (opt('quality') === 'low' ? 0 : 4) +
         (mode === 'light' ? 8 : 0) +
         (mode === 'dark' ? 16 : 0) +
-        (isOn('lettering') ? 32 : 0),
+        (isOn('lettering') ? 32 : 0) +
+        64 * (opt('textsize') === 'full' ? 0 : opt('textsize') === 'medium' ? 1 : 2),
       // Fixed choices in one value: deform + 4 x camera + 8 x background + 32 x texture + 96 x size
       look:
         pick(DEFORM, opt('deform'), 1) +
@@ -274,6 +276,8 @@ export const register: Register = (on, options) => {
   let phase = 0
   let knocking = false
   let toolAt = 0
+  let landed = false
+  let landing = 0
   let phaseForce: number | undefined
   let demo = 0
   const toPhase = (p: number): boolean => {
@@ -289,9 +293,23 @@ export const register: Register = (on, options) => {
     knocking = true
     return true
   }
-  const mind = () => (isOn('thinking') || phaseForce !== undefined ? (knocking ? 2 : ([0, 1, 0.55][phaseForce ?? phase] ?? 0)) : 0)
+  // the work delivered: raised for 2.5 s, one ripple in the shader
+  const land = (after: (ms: number, fn: () => void) => void, redraw: () => void) => {
+    const run = ++landing
+    landed = true
+    after(2500, () => {
+      if (run === landing) {
+        landed = false
+        redraw()
+      }
+    })
+  }
+  const mind = () => (landed ? 3 : isOn('thinking') || phaseForce !== undefined ? (knocking ? 2 : ([0, 1, 0.55][phaseForce ?? phase] ?? 0)) : 0)
 
   on('turn.start', async ($, e, next) => {
+    if (e.agentId === undefined) {
+      landed = false
+    }
     if (e.agentId === undefined && isOn('thinking') && toPhase(1)) {
       $.ui.invalidate('ui.render')
     }
@@ -299,6 +317,9 @@ export const register: Register = (on, options) => {
   })
   on('turn.complete', async ($, e, next) => {
     if (e.agentId === undefined && toPhase(0)) {
+      if (isOn('thinking')) {
+        land((ms, fn) => $.clock.after(ms, fn), () => $.ui.invalidate('ui.render'))
+      }
       $.ui.invalidate('ui.render')
     }
     return next(e)
@@ -484,8 +505,8 @@ export const register: Register = (on, options) => {
         .concat([
           `text: ${textOf()}  [1 to ${TEXT_MAX} of letters, figures, space, ${CHARS.slice(63)}; default: ${DEFAULT_TEXT}]`,
           `cold: ${coldForce === undefined ? 'auto' : coldForce ? 'on' : 'off'}  [auto, on, off]`,
-          `fill: ${fillForce ?? 'auto'}  [auto, 0 to 1.3; 1 = the relaunch threshold, one loop]`,
-          `think: ${phaseForce === undefined ? 'auto' : ['off', 'on', 'writing'][phaseForce]}  [auto, demo, on, tool, off]`,
+          `fill: ${fillForce ?? 'auto'}  [auto, 0 to 1.3; 1 = the relaunch threshold, red edges]`,
+          `think: ${phaseForce === undefined ? 'auto' : ['off', 'on', 'writing'][phaseForce]}  [auto, demo, on, tool, done, off]`,
           `context: ${tokens === undefined ? 'no figure yet' : `${kilo(tokens)} tokens`} of a ${kilo(at)} relaunch threshold`,
         ])
         .join('\n')
@@ -532,6 +553,9 @@ export const register: Register = (on, options) => {
         later(21, () => (phaseForce = 2))
         later(27, () => (phaseForce = 0))
         later(32, () => (phaseForce = undefined))
+      } else if (value === 'done') {
+        phaseForce = undefined
+        land((ms, fn) => $.clock.after(ms, fn), () => $.ui.invalidate('ui.render'))
       } else if (value === 'tool') {
         phaseForce = 1
         if (knockAt(await $.clock.now())) {
@@ -548,7 +572,9 @@ export const register: Register = (on, options) => {
       return {
         text: value === 'demo'
           ? 'Claude at work, 32 s demo: thinking from 0 s, tool calls at 6, 10 and 16 s, writing from 21 s, idle at 27 s, live again at 32 s.'
-          : `Claude at work: ${phaseForce === undefined ? 'live' : ['off', 'thinking'][phaseForce]}${value === 'tool' ? ', a tool call' : ''}.`,
+          : value === 'done'
+            ? 'Work delivered: one ripple round the band.'
+            : `Claude at work: ${phaseForce === undefined ? 'live' : ['off', 'thinking'][phaseForce]}${value === 'tool' ? ', a tool call' : ''}.`,
       }
     } else if (CHOICES[key]?.includes(value)) {
       tune = { ...tune, [key]: value }
